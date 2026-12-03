@@ -1,0 +1,813 @@
+{
+    "MagedSaeed--ashaar": {
+        "description": "",
+        "citation": "",
+        "homepage": "",
+        "license": "",
+        "features": {
+            "poem title": {
+                "dtype": "string",
+                "id": null,
+                "_type": "Value"
+            },
+            "poem meter": {
+                "dtype": "string",
+                "id": null,
+                "_type": "Value"
+            },
+            "poem verses": {
+                "feature": {
+                    "dtype": "string",
+                    "id": null,
+                    "_type": "Value"
+                },
+                "length": -1,
+                "id": null,
+                "_type": "Sequence"
+            },
+            "poem theme": {
+                "dtype": "string",
+                "id": null,
+                "_type": "Value"
+            },
+            "poem url": {
+                "dtype": "string",
+                "id": null,
+                "_type": "Value"
+            },
+            "poet name": {
+                "dtype": "string",
+                "id": null,
+                "_type": "Value"
+            },
+            "poet description": {
+                "dtype": "string",
+                "id": null,
+                "_type": "Value"
+            },
+            "poet url": {
+                "dtype": "string",
+                "id": null,
+                "_type": "Value"
+            },
+            "poet era": {
+                "dtype": "string",
+                "id": null,
+                "_type": "Value"
+            },
+            "poet location": {
+                "dtype": "string",
+                "id": null,
+                "_type": "Value"
+            },
+            "poem description": [
+                {
+                    "attributes": {
+                        "class": {
+                            "dtype": "string",
+                            "id": null,
+                            "_type": "Value"
+                        },
+                        "color": {
+                            "dtype": "string",
+                            "id": null,
+                            "_type": "Value"
+                        },
+                        "dir": {
+                            "dtype": "string",
+                            "id": null,
+                            "_type": "Value"
+                        },
+                        "face": {
+                            "dtype": "string",
+                            "id": null,
+                            "_type": "Value"
+                        },
+                        "id": {
+                            "dtype": "string",
+                            "id": null,
+                            "_type": "Value"
+                        },
+                        "lang": {
+                            "dtype": "string",
+                            "id": null,
+                            "_type": "Value"
+                        },
+                        "style": {
+                            "dtype": "string",
+                            "id": null,
+                            "_type": "Value"
+                        }
+                    },
+                    "children": [
+                        {
+                            "attributes": {
+                                "color": {
+                                    "dtype": "string",
+                                    "id": null,
+                                    "_type": "Value"
+                                },
+                                "dir": {
+                                    "dtype": "string",
+                                    "id": null,
+                                    "_type": "Value"
+                                },
+                                "face": {
+                                    "dtype": "string",
+                                    "id": null,
+                                    "_type": "Value"
+                                },
+                                "href": {
+                                    "dtype": "string",
+                                    "id": null,
+                                    "_type": "Value"
+                                },
+                                "id": {
+                                    "dtype": "string",
+                                    "id": null,
+                                    "_type": "Value"
+                                },
+                                "lang": {
+                                    "dtype": "string",
+                                    "id": null,
+                                    "_type": "Value"
+                                },
+                                "style": {
+                                    "dtype": "string",
+                                    "id": null,
+                                    "_type": "Value"
+                                },
+                                "title": {
+                                    "dtype": "string",
+                                    "id": null,
+                                    "_type": "Value"
+                                },
+                                "value": {
+                                    "dtype": "string",
+                                    "id": null,
+                                    "_type": "Value"
+                                }
+                            },
+                            "children": [
+                                {
+                                    "attributes": {
+                                        "class": {
+                                            "dtype": "string",
+                                            "id": null,
+                                            "_type": "Value"
+                                        },
+                                        "color": {
+                                            "dtype": "string",
+                                            "id": null,
+                                            "_type": "Value"
+                                        },
+                                        "dir": {
+                                            "dtype": "string",
+                                            "id": null,
+                                            "_type": "Value"
+                                        },
+                                        "face": {
+                                            "dtype": "string",
+                                            "id": null,
+                                            "_type": "Value"
+                                        },
+                                        "lang": {
+                                            "dtype": "string",
+                                            "id": null,
+                                            "_type": "Value"
+                                        },
+                                        "style": {
+                                            "dtype": "string",
+                                            "id": null,
+                                            "_type": "Value"
+                                        }
+                                    },
+                                    "children": [
+                                        {
+                                            "attributes": {
+                                                "align": {
+                                                    "dtype": "string",
+                                                    "id": null,
+                                                    "_type": "Value"
+                                                },
+                                                "face": {
+                                                    "dtype": "string",
+                                                    "id": null,
+                                                    "_type": "Value"
+                                                },
+                                                "nowrap": {
+                                                    "dtype": "string",
+                                                    "id": null,
+                                                    "_type": "Value"
+                                                }
+                                            },
+                                            "name": {
+                                                "dtype": "string",
+                                                "id": null,
+                                                "_type": "Value"
+                                            },
+                                            "parentAttributes": {
+                                                "lang": {
+                                                    "dtype": "string",
+                                                    "id": null,
+                                                    "_type": "Value"
+                                                },
+                                                "style": {
+                                                    "dtype": "string",
+                                                    "id": null,
+                                                    "_type": "Value"
+                                                }
+                                            },
+                                            "size": {
+                                                "dtype": "int64",
+                                                "id": null,
+                                                "_type": "Value"
+                                            },
+                                            "text": {
+                                                "dtype": "string",
+                                                "id": null,
+                                                "_type": "Value"
+                                            },
+                                            "truncated": {
+                                                "dtype": "bool",
+                                                "id": null,
+                                                "_type": "Value"
+                                            },
+                                            "type": {
+                                                "dtype": "string",
+                                                "id": null,
+                                                "_type": "Value"
+                                            }
+                                        }
+                                    ],
+                                    "name": {
+                                        "dtype": "string",
+                                        "id": null,
+                                        "_type": "Value"
+                                    },
+                                    "parentAttributes": {
+                                        "dir": {
+                                            "dtype": "string",
+                                            "id": null,
+                                            "_type": "Value"
+                                        },
+                                        "face": {
+                                            "dtype": "string",
+                                            "id": null,
+                                            "_type": "Value"
+                                        },
+                                        "id": {
+                                            "dtype": "string",
+                                            "id": null,
+                                            "_type": "Value"
+                                        },
+                                        "lang": {
+                                            "dtype": "string",
+                                            "id": null,
+                                            "_type": "Value"
+                                        },
+                                        "style": {
+                                            "dtype": "string",
+                                            "id": null,
+                                            "_type": "Value"
+                                        }
+                                    },
+                                    "partA": {
+                                        "dtype": "string",
+                                        "id": null,
+                                        "_type": "Value"
+                                    },
+                                    "size": {
+                                        "dtype": "int64",
+                                        "id": null,
+                                        "_type": "Value"
+                                    },
+                                    "text": {
+                                        "dtype": "string",
+                                        "id": null,
+                                        "_type": "Value"
+                                    },
+                                    "truncated": {
+                                        "dtype": "bool",
+                                        "id": null,
+                                        "_type": "Value"
+                                    },
+                                    "type": {
+                                        "dtype": "string",
+                                        "id": null,
+                                        "_type": "Value"
+                                    }
+                                }
+                            ],
+                            "name": {
+                                "dtype": "string",
+                                "id": null,
+                                "_type": "Value"
+                            },
+                            "parentAttributes": {
+                                "class": {
+                                    "dtype": "string",
+                                    "id": null,
+                                    "_type": "Value"
+                                },
+                                "color": {
+                                    "dtype": "string",
+                                    "id": null,
+                                    "_type": "Value"
+                                },
+                                "dir": {
+                                    "dtype": "string",
+                                    "id": null,
+                                    "_type": "Value"
+                                },
+                                "id": {
+                                    "dtype": "string",
+                                    "id": null,
+                                    "_type": "Value"
+                                },
+                                "lang": {
+                                    "dtype": "string",
+                                    "id": null,
+                                    "_type": "Value"
+                                },
+                                "style": {
+                                    "dtype": "string",
+                                    "id": null,
+                                    "_type": "Value"
+                                }
+                            },
+                            "partA": {
+                                "dtype": "string",
+                                "id": null,
+                                "_type": "Value"
+                            },
+                            "partB": {
+                                "dtype": "string",
+                                "id": null,
+                                "_type": "Value"
+                            },
+                            "size": {
+                                "dtype": "int64",
+                                "id": null,
+                                "_type": "Value"
+                            },
+                            "text": {
+                                "dtype": "string",
+                                "id": null,
+                                "_type": "Value"
+                            },
+                            "truncated": {
+                                "dtype": "bool",
+                                "id": null,
+                                "_type": "Value"
+                            },
+                            "type": {
+                                "dtype": "string",
+                                "id": null,
+                                "_type": "Value"
+                            }
+                        }
+                    ],
+                    "name": {
+                        "dtype": "string",
+                        "id": null,
+                        "_type": "Value"
+                    },
+                    "parentAttributes": {
+                        "dir": {
+                            "dtype": "string",
+                            "id": null,
+                            "_type": "Value"
+                        },
+                        "style": {
+                            "dtype": "string",
+                            "id": null,
+                            "_type": "Value"
+                        }
+                    },
+                    "partA": {
+                        "dtype": "string",
+                        "id": null,
+                        "_type": "Value"
+                    },
+                    "partB": {
+                        "dtype": "string",
+                        "id": null,
+                        "_type": "Value"
+                    },
+                    "size": {
+                        "dtype": "int64",
+                        "id": null,
+                        "_type": "Value"
+                    },
+                    "text": {
+                        "dtype": "string",
+                        "id": null,
+                        "_type": "Value"
+                    },
+                    "truncated": {
+                        "dtype": "bool",
+                        "id": null,
+                        "_type": "Value"
+                    },
+                    "type": {
+                        "dtype": "string",
+                        "id": null,
+                        "_type": "Value"
+                    }
+                }
+            ],
+            "poem language type": {
+                "dtype": "string",
+                "id": null,
+                "_type": "Value"
+            }
+        },
+        "post_processed": null,
+        "supervised_keys": null,
+        "task_templates": null,
+        "builder_name": null,
+        "config_name": null,
+        "version": null,
+        "splits": {
+            "train": {
+                "name": "train",
+                "num_bytes": 633635614,
+                "num_examples": 254630,
+                "dataset_name": "ashaar"
+            }
+        },
+        "download_checksums": null,
+        "download_size": 263981711,
+        "post_processing_size": null,
+        "dataset_size": 633635614,
+        "size_in_bytes": 897617325
+    },
+    "default": {
+        "description": "",
+        "citation": "",
+        "homepage": "",
+        "license": "",
+        "features": {
+            "poem title": {
+                "dtype": "string",
+                "_type": "Value"
+            },
+            "poem meter": {
+                "dtype": "string",
+                "_type": "Value"
+            },
+            "poem verses": {
+                "feature": {
+                    "dtype": "string",
+                    "_type": "Value"
+                },
+                "_type": "Sequence"
+            },
+            "poem theme": {
+                "dtype": "string",
+                "_type": "Value"
+            },
+            "poem url": {
+                "dtype": "string",
+                "_type": "Value"
+            },
+            "poet name": {
+                "dtype": "string",
+                "_type": "Value"
+            },
+            "poet description": {
+                "dtype": "string",
+                "_type": "Value"
+            },
+            "poet url": {
+                "dtype": "string",
+                "_type": "Value"
+            },
+            "poet era": {
+                "dtype": "string",
+                "_type": "Value"
+            },
+            "poet location": {
+                "dtype": "string",
+                "_type": "Value"
+            },
+            "poem description": [
+                {
+                    "attributes": {
+                        "class": {
+                            "dtype": "string",
+                            "_type": "Value"
+                        },
+                        "color": {
+                            "dtype": "string",
+                            "_type": "Value"
+                        },
+                        "dir": {
+                            "dtype": "string",
+                            "_type": "Value"
+                        },
+                        "face": {
+                            "dtype": "string",
+                            "_type": "Value"
+                        },
+                        "id": {
+                            "dtype": "string",
+                            "_type": "Value"
+                        },
+                        "lang": {
+                            "dtype": "string",
+                            "_type": "Value"
+                        },
+                        "style": {
+                            "dtype": "string",
+                            "_type": "Value"
+                        }
+                    },
+                    "children": [
+                        {
+                            "attributes": {
+                                "color": {
+                                    "dtype": "string",
+                                    "_type": "Value"
+                                },
+                                "dir": {
+                                    "dtype": "string",
+                                    "_type": "Value"
+                                },
+                                "face": {
+                                    "dtype": "string",
+                                    "_type": "Value"
+                                },
+                                "href": {
+                                    "dtype": "string",
+                                    "_type": "Value"
+                                },
+                                "id": {
+                                    "dtype": "string",
+                                    "_type": "Value"
+                                },
+                                "lang": {
+                                    "dtype": "string",
+                                    "_type": "Value"
+                                },
+                                "style": {
+                                    "dtype": "string",
+                                    "_type": "Value"
+                                },
+                                "title": {
+                                    "dtype": "string",
+                                    "_type": "Value"
+                                },
+                                "value": {
+                                    "dtype": "string",
+                                    "_type": "Value"
+                                }
+                            },
+                            "children": [
+                                {
+                                    "attributes": {
+                                        "class": {
+                                            "dtype": "string",
+                                            "_type": "Value"
+                                        },
+                                        "color": {
+                                            "dtype": "string",
+                                            "_type": "Value"
+                                        },
+                                        "dir": {
+                                            "dtype": "string",
+                                            "_type": "Value"
+                                        },
+                                        "face": {
+                                            "dtype": "string",
+                                            "_type": "Value"
+                                        },
+                                        "lang": {
+                                            "dtype": "string",
+                                            "_type": "Value"
+                                        },
+                                        "style": {
+                                            "dtype": "string",
+                                            "_type": "Value"
+                                        }
+                                    },
+                                    "children": [
+                                        {
+                                            "attributes": {
+                                                "align": {
+                                                    "dtype": "string",
+                                                    "_type": "Value"
+                                                },
+                                                "face": {
+                                                    "dtype": "string",
+                                                    "_type": "Value"
+                                                },
+                                                "nowrap": {
+                                                    "dtype": "string",
+                                                    "_type": "Value"
+                                                }
+                                            },
+                                            "name": {
+                                                "dtype": "string",
+                                                "_type": "Value"
+                                            },
+                                            "parentAttributes": {
+                                                "lang": {
+                                                    "dtype": "string",
+                                                    "_type": "Value"
+                                                },
+                                                "style": {
+                                                    "dtype": "string",
+                                                    "_type": "Value"
+                                                }
+                                            },
+                                            "size": {
+                                                "dtype": "int64",
+                                                "_type": "Value"
+                                            },
+                                            "text": {
+                                                "dtype": "string",
+                                                "_type": "Value"
+                                            },
+                                            "truncated": {
+                                                "dtype": "bool",
+                                                "_type": "Value"
+                                            },
+                                            "type": {
+                                                "dtype": "string",
+                                                "_type": "Value"
+                                            }
+                                        }
+                                    ],
+                                    "name": {
+                                        "dtype": "string",
+                                        "_type": "Value"
+                                    },
+                                    "parentAttributes": {
+                                        "dir": {
+                                            "dtype": "string",
+                                            "_type": "Value"
+                                        },
+                                        "face": {
+                                            "dtype": "string",
+                                            "_type": "Value"
+                                        },
+                                        "id": {
+                                            "dtype": "string",
+                                            "_type": "Value"
+                                        },
+                                        "lang": {
+                                            "dtype": "string",
+                                            "_type": "Value"
+                                        },
+                                        "style": {
+                                            "dtype": "string",
+                                            "_type": "Value"
+                                        }
+                                    },
+                                    "partA": {
+                                        "dtype": "string",
+                                        "_type": "Value"
+                                    },
+                                    "size": {
+                                        "dtype": "int64",
+                                        "_type": "Value"
+                                    },
+                                    "text": {
+                                        "dtype": "string",
+                                        "_type": "Value"
+                                    },
+                                    "truncated": {
+                                        "dtype": "bool",
+                                        "_type": "Value"
+                                    },
+                                    "type": {
+                                        "dtype": "string",
+                                        "_type": "Value"
+                                    }
+                                }
+                            ],
+                            "name": {
+                                "dtype": "string",
+                                "_type": "Value"
+                            },
+                            "parentAttributes": {
+                                "class": {
+                                    "dtype": "string",
+                                    "_type": "Value"
+                                },
+                                "color": {
+                                    "dtype": "string",
+                                    "_type": "Value"
+                                },
+                                "dir": {
+                                    "dtype": "string",
+                                    "_type": "Value"
+                                },
+                                "id": {
+                                    "dtype": "string",
+                                    "_type": "Value"
+                                },
+                                "lang": {
+                                    "dtype": "string",
+                                    "_type": "Value"
+                                },
+                                "style": {
+                                    "dtype": "string",
+                                    "_type": "Value"
+                                }
+                            },
+                            "partA": {
+                                "dtype": "string",
+                                "_type": "Value"
+                            },
+                            "partB": {
+                                "dtype": "string",
+                                "_type": "Value"
+                            },
+                            "size": {
+                                "dtype": "int64",
+                                "_type": "Value"
+                            },
+                            "text": {
+                                "dtype": "string",
+                                "_type": "Value"
+                            },
+                            "truncated": {
+                                "dtype": "bool",
+                                "_type": "Value"
+                            },
+                            "type": {
+                                "dtype": "string",
+                                "_type": "Value"
+                            }
+                        }
+                    ],
+                    "name": {
+                        "dtype": "string",
+                        "_type": "Value"
+                    },
+                    "parentAttributes": {
+                        "dir": {
+                            "dtype": "string",
+                            "_type": "Value"
+                        },
+                        "style": {
+                            "dtype": "string",
+                            "_type": "Value"
+                        }
+                    },
+                    "partA": {
+                        "dtype": "string",
+                        "_type": "Value"
+                    },
+                    "partB": {
+                        "dtype": "string",
+                        "_type": "Value"
+                    },
+                    "size": {
+                        "dtype": "int64",
+                        "_type": "Value"
+                    },
+                    "text": {
+                        "dtype": "string",
+                        "_type": "Value"
+                    },
+                    "truncated": {
+                        "dtype": "bool",
+                        "_type": "Value"
+                    },
+                    "type": {
+                        "dtype": "string",
+                        "_type": "Value"
+                    }
+                }
+            ],
+            "poem language type": {
+                "dtype": "string",
+                "_type": "Value"
+            }
+        },
+        "builder_name": "parquet",
+        "dataset_name": "ashaar",
+        "config_name": "default",
+        "version": {
+            "version_str": "0.0.0",
+            "major": 0,
+            "minor": 0,
+            "patch": 0
+        },
+        "splits": {
+            "train": {
+                "name": "train",
+                "num_bytes": 633499128,
+                "num_examples": 254630,
+                "dataset_name": null
+            }
+        },
+        "download_size": 277368475,
+        "dataset_size": 633499128,
+        "size_in_bytes": 910867603
+    }
+}

@@ -1,0 +1,34 @@
+{
+    "source": "arbml/ashaar_remap",
+    "task": "Arabic Poetry Diacritization",
+    "sample_unit": "hemistich",
+    "original_poems": 254630,
+    "cleaned_poems": 141408,
+    "final_samples": 122141,
+    "number_of_meters": 16,
+    "minimum_coverage_threshold": 0.7,
+    "average_coverage": 0.7764567563994212,
+    "split_strategy": "Poem-level grouped splitting",
+    "splits": {
+        "train": {
+            "samples": 98831,
+            "poems": 17985,
+            "meters": 16,
+            "percentage": 80.92
+        },
+        "validation": {
+            "samples": 11347,
+            "poems": 2249,
+            "meters": 16,
+            "percentage": 9.29
+        },
+        "test": {
+            "samples": 11963,
+            "poems": 2249,
+            "meters": 16,
+            "percentage": 9.79
+        }
+    },
+    "quality_checks_passed": true,
+    "annotation_quality": "High-coverage, partially diacritized references"
+}
