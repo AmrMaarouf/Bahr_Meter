@@ -1,0 +1,1230 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>تصميم ومكونات ساعة العَروض 3D</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    :root{--background:#0e1218;--card:#171d26;--foreground:#e8edf4;--muted-foreground:#99a5b6;--border:#2a3340;--primary:#0b7f8c;--primary-foreground:#ffffff}
+    @media(prefers-color-scheme:light){:root{--background:#eef0f3;--card:#ffffff;--foreground:#17202c;--muted-foreground:#5d6776;--border:#d9dee6;--primary:#0b7f8c;--primary-foreground:#ffffff}}
+    
+    input[type="range"] { accent-color: var(--primary); }
+    canvas { touch-action: none; }
+    .tab-active {
+      background: var(--primary);
+      color: var(--primary-foreground);
+      border-color: var(--primary);
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased p-3 sm:p-5">
+  <main class="max-w-7xl mx-auto space-y-4">
+
+    <!-- Header -->
+    <header class="flex flex-wrap items-start justify-between gap-3 pb-3 border-b border-[var(--border)]">
+      <div>
+        <h1 class="text-xl sm:text-2xl font-bold tracking-tight">ساعة العَروض 3D — المجسم الحقيقي، أماكن المكونات، ولينكات الشراء</h1>
+        <p class="text-xs sm:text-sm text-[var(--muted-foreground)] mt-1">
+          اسحب المجسم للدوران 360°، اضغط على أي مكون لمعرفة مكانه الدقيق وتوصيلاته وفتح رابط شرائه في مصر، وحمّل ملفات الطباعة الثلاثية الأبعاد (.STL).
+        </p>
+      </div>
+      <div class="flex flex-wrap gap-2 text-xs">
+        <span class="px-2.5 py-1 rounded-full border border-[var(--border)] bg-[var(--card)]">الأبعاد: 88 × 74 × 40 مم (مقفولة)</span>
+        <span class="px-2.5 py-1 rounded-full border border-[var(--border)] bg-[var(--card)]">الطباعة: PETG / PLA+</span>
+      </div>
+    </header>
+
+    <!-- Main Grid: 3D Stage + Live Inspector & Simulation -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+
+      <!-- Left / Top: 3D Interactive Viewport -->
+      <section class="lg:col-span-7 bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 flex flex-col gap-3 min-w-0">
+        <div class="relative w-full rounded-lg overflow-hidden border border-[var(--border)]">
+          <canvas id="stage" class="w-full h-[380px] sm:h-[500px] block cursor-grab" aria-label="مجسم ساعة العروض ثلاثي الأبعاد"></canvas>
+          <!-- Floating camera presets -->
+          <div class="absolute top-2.5 right-2.5 flex flex-wrap gap-1.5 text-xs">
+            <button data-cam="iso" class="cam-btn px-2.5 py-1 rounded-md bg-[var(--card)]/90 border border-[var(--border)] hover:border-[var(--primary)]">منظور 3D</button>
+            <button data-cam="front" class="cam-btn px-2.5 py-1 rounded-md bg-[var(--card)]/90 border border-[var(--border)] hover:border-[var(--primary)]">وش برعي (قدام)</button>
+            <button data-cam="side" class="cam-btn px-2.5 py-1 rounded-md bg-[var(--card)]/90 border border-[var(--border)] hover:border-[var(--primary)]">من الجنب</button>
+            <button data-cam="top" class="cam-btn px-2.5 py-1 rounded-md bg-[var(--card)]/90 border border-[var(--border)] hover:border-[var(--primary)]">من فوق</button>
+          </div>
+          <!-- Zoom buttons -->
+          <div class="absolute bottom-2.5 left-2.5 flex gap-1.5 text-xs">
+            <button id="zin" class="w-8 h-8 rounded-md bg-[var(--card)]/90 border border-[var(--border)] font-bold hover:border-[var(--primary)]">+</button>
+            <button id="zout" class="w-8 h-8 rounded-md bg-[var(--card)]/90 border border-[var(--border)] font-bold hover:border-[var(--primary)]">−</button>
+          </div>
+        </div>
+
+        <!-- Viewport Controls -->
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <button id="run" class="px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold hover:opacity-90 cursor-pointer">▶ شغّل السيناريو</button>
+          <select id="scn" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]">
+            <option value="db">1) البيت موجود في الداتاسيت</option>
+            <option value="new">2) بيت جديد ووزنه سليم</option>
+            <option value="one">3) كسر في تفعيلة واحدة</option>
+            <option value="multi">4) الوزن ينفع لكذا بحر (تقاطع)</option>
+            <option value="bad">5) بيت مكسور</option>
+          </select>
+          <button id="openBtn" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] cursor-pointer">افتح / اقفل المروحة</button>
+          <button id="xrayBtn" aria-pressed="true" class="px-2.5 py-1.5 rounded-lg border border-[var(--primary)] text-[var(--primary)] bg-[var(--background)] cursor-pointer">جسم شفاف (X-Ray)</button>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-1 border-t border-[var(--border)] text-xs">
+          <label class="flex items-center gap-2 text-[var(--muted-foreground)] flex-1 min-w-[200px]">
+            <span class="whitespace-nowrap font-medium">تفكيك الطبقات (Exploded View):</span>
+            <input id="exp" type="range" min="0" max="100" value="0" class="w-full" />
+            <span id="expVal" class="font-mono tabular-nums w-8 text-left">0%</span>
+          </label>
+          <label class="flex items-center gap-2 text-[var(--muted-foreground)] cursor-pointer">
+            <input id="slow" type="checkbox" class="accent-[var(--primary)]" />
+            <span>دوران بطيء لرؤية الليدات والريشة</span>
+          </label>
+        </div>
+      </section>
+
+      <!-- Right: Selected Component Inspector + Live Pipeline -->
+      <aside class="lg:col-span-5 flex flex-col gap-4 min-w-0">
+
+        <!-- Selected Component Card -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-sm font-bold flex items-center gap-2">
+              <span id="inspDot" class="inline-block w-3 h-3 rounded-full bg-[var(--primary)]"></span>
+              <span id="inspTitle">اختر مكوناً من القائمة أو من الخريطة</span>
+            </h2>
+            <span id="inspZone" class="text-xs px-2 py-0.5 rounded bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)]">نظرة عامة</span>
+          </div>
+          <p id="inspDesc" class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+            اضغط على أي مكون تحت لتظليله داخل الساعة 3D ومعرفة مكانه بالملي، متوصل بإيه، ورابط الشراء المباشر من مصر.
+          </p>
+          <div id="inspMeta" class="hidden grid grid-cols-1 gap-1.5 text-xs bg-[var(--background)] p-2.5 rounded-lg border border-[var(--border)]">
+            <div><strong class="text-[var(--foreground)]">المكان في الساعة:</strong> <span id="inspWhere" class="text-[var(--muted-foreground)]"></span></div>
+            <div><strong class="text-[var(--foreground)]">المقاس التقريبي:</strong> <span id="inspSize" class="text-[var(--muted-foreground)]"></span></div>
+            <div><strong class="text-[var(--foreground)]">التوصيل (Wiring):</strong> <span id="inspWire" class="text-[var(--muted-foreground)] font-mono"></span></div>
+          </div>
+          <div id="inspLinks" class="hidden flex flex-wrap gap-2 pt-1"></div>
+        </div>
+
+        <!-- Live State & Pipeline Steps -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 space-y-2 flex-1">
+          <div class="flex items-center justify-between">
+            <span class="text-xs text-[var(--muted-foreground)]">حالة «برعي» الآن:</span>
+            <span id="state" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-[var(--primary)]/15 text-[var(--primary)] font-mono">SPEAKING</span>
+          </div>
+          <div class="flex flex-wrap gap-1.5 text-xs">
+            <button data-react="SPEAKING" class="react-btn px-2 py-1 rounded-md border border-[var(--primary)] text-[var(--primary)] font-bold bg-[var(--background)] cursor-pointer">🗣️ بيتكلم</button>
+            <button data-react="LISTENING" class="react-btn px-2 py-1 rounded-md border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] cursor-pointer">👂 بيسمع</button>
+            <button data-react="THINKING" class="react-btn px-2 py-1 rounded-md border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] cursor-pointer">🤔 بيفكر</button>
+            <button data-react="IDLE" class="react-btn px-2 py-1 rounded-md border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] cursor-pointer">😊 واقف</button>
+          </div>
+          <p id="say" class="text-xs sm:text-sm min-h-[42px] leading-relaxed">برعي بيتكلم على ريشة الـ 16 ليد أبيض! جرّب الأزرار فوق أو اضغط «▶ شغّل السيناريو».</p>
+          <ol id="steps" class="space-y-1 text-xs pt-1 border-t border-[var(--border)]"></ol>
+        </div>
+
+      </aside>
+    </div>
+
+    <!-- 3D Print STL Download Panel -->
+    <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 space-y-2.5">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-base font-bold">ملفات الطباعة ثلاثية الأبعاد (3D Printable .STL — بالمليمتر)</h2>
+          <p class="text-xs text-[var(--muted-foreground)]">
+            نماذج أولية مطابقة لأبعاد المكونات الحقيقية داخل المحاكاة (قاعدة الساعة بفتحات الحزام والمايك والسماعة والكُم + الغطاء المفصلي + منصة الرفع وحلقة الحماية + الريشة الموزونة). راجع مقاسات القطع الفعلية عندك بالـ Vernier قبل الطباعة النهائية.
+          </p>
+        </div>
+      </div>
+      <div class="flex flex-wrap gap-2 text-xs">
+        <button data-stl="base" class="stl-btn px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] font-medium cursor-pointer">⬇ تحميل قاعدة الساعة (watch_base.stl)</button>
+        <button data-stl="lid" class="stl-btn px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] font-medium cursor-pointer">⬇ تحميل الغطاء المفصلي (watch_lid.stl)</button>
+        <button data-stl="cradle" class="stl-btn px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] font-medium cursor-pointer">⬇ تحميل حلقة الحماية للغطاء (lid_guard.stl)</button>
+        <button data-stl="blade" class="stl-btn px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] font-medium cursor-pointer">⬇ تحميل ريشة المروحة (pov_blade.stl)</button>
+      </div>
+    </section>
+
+    <!-- Spatial Map: Where Everything Lives in the Watch -->
+    <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 space-y-3">
+      <h2 class="text-base font-bold">خريطة كل حتة في الساعة (الغطاء القائم 90° عمودي على الإيد — مفصلة عند كف الإيد):</h2>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+        <div class="p-3 rounded-lg border border-[var(--border)] bg-[var(--background)] space-y-1.5">
+          <div class="font-bold text-sm text-[var(--primary)]">1. قاعدة الساعة الثابتة (المخ والصوت)</div>
+          <ul class="space-y-1 text-[var(--muted-foreground)] list-disc list-inside leading-relaxed">
+            <li><b>ناحية الكُم (+X):</b> مخرج سلك الـ USB-C السيليكون (2A) داخل في فتحة Strain-Relief للباور بانك في الجيب.</li>
+            <li><b>الجهة الأمامية (-Y):</b> بوردة <b>ESP32-S3-N16R8</b> نايمة أفقياً (بدون Headers) ومنفذي الـ Type-C ناحية الكُم.</li>
+            <li><b>ناحية كف الإيد (-X = -44):</b> مفصلة الغطا + <b>ماتورين سيرفو SG90</b> على الجنبين (Y = ±22) يرفعوا الغطا 90° بتوازن، وبينهم مايك <b>INMP441</b> جوه فوم عازل.</li>
+            <li><b>الجنب الخلفي (+Y):</b> درايفر الموتور (<b>LR7843 + 1N4007 + 1000µF</b>) + أمبليفاير <b>MAX98357A</b> + <b>سماعة اللابتوب</b>.</li>
+          </ul>
+        </div>
+        <div class="p-3 rounded-lg border border-[var(--border)] bg-[var(--background)] space-y-1.5">
+          <div class="font-bold text-sm text-[var(--primary)]">2. الغطاء المفصلي القائم 90° (عمودي على الإيد)</div>
+          <ul class="space-y-1 text-[var(--muted-foreground)] list-disc list-inside leading-relaxed">
+            <li><b>مفصلة الغطاء عند (-X = -44):</b> الغطاء بيتفتح عمودي على الساعد من ناحية كف الإيد، فيقف بالعرض ويبص ناحية الكُم/جسمك (+X)!</li>
+            <li><b>جوه مركز الغطاء:</b> تجويف مثبت فيه موتور <b>F130 5V</b> عموده باصص ناحية جسمك (+X) (ولما الغطا يقفل، الموتور بينزل جوه البئر الفاضي في نص القاعدة).</li>
+            <li><b>جنب الموتور في الغطاء:</b> مغناطيس <b>N35 12×4mm</b> ثابت عند `r=22mm` لتثبيت زاوية برعي.</li>
+            <li><b>حوالين الغطاء من قدام:</b> <b>حلقة حماية (Guard Ring)</b> بتمنع لمس الريشة وهي بتلف.</li>
+          </ul>
+        </div>
+        <div class="p-3 rounded-lg border border-[var(--border)] bg-[var(--background)] space-y-1.5">
+          <div class="font-bold text-sm text-[var(--primary)]">3. الريشة الدوارة جوه الغطاء (برعي 2D)</div>
+          <ul class="space-y-1 text-[var(--muted-foreground)] list-disc list-inside leading-relaxed">
+            <li><b>الوش اللي باصص لك:</b> Stripboard فلات عليها <b>16 ليد أبيض 1210</b> (8+8 مترحلين من المركز = بدون خرم في النص!).</li>
+            <li><b>ضهر الريشة (ناحية الغطاء):</b> <b>Wemos S2 Mini</b> + <b>2× 74HC595</b> + <b>بطارية LiPo الصغيرة</b> + حساس <b>A3144</b>.</li>
+            <li><b>الربط اللاسلكي:</b> أوامر الحالة وحركة البق بتتبعت من الـ <b>ESP32-S3</b> للـ <b>S2 Mini</b> عبر <b>ESP-NOW</b> (وسلكين الموتور فقط بيمروا جوه المفصلة).</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Clickable Components Grid with Direct Egyptian Store Links -->
+    <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-base font-bold">قائمة المكونات — اضغط على المكون لتظليله في 3D، أو اضغط «شراء» لفتح اللينك المباشر في مصر</h2>
+        <span class="text-xs text-[var(--muted-foreground)]">تنبيه: تأكد من توفر المخزون (In Stock) على الصفحة قبل الطلب</span>
+      </div>
+      <div id="parts" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
+    </section>
+
+  </main>
+
+<script>
+const $ = id => document.getElementById(id);
+const cv = $('stage');
+const g = cv.getContext('2d');
+
+// Real component data + exact physical locations + verified Egyptian store URLs
+const PARTS = [
+  {
+    id: 'mcu',
+    name: 'ESP32-S3-N16R8 DevKitC-1 (Dual Type-C)',
+    short: 'العقل الأساسي (Wi-Fi + I2S صوت + ESP-NOW)',
+    zone: 'الطابق السفلي',
+    color: '#16a34a',
+    where: 'قاعدة الساعة من ناحية الأمام (-Y)، نايمة أفقياً ووجه الـ USB-C باصص ناحية الكُم (+X).',
+    size: '57 × 28 × 6 مم (بدون لحام الـ Pin Headers)',
+    wire: 'I2S0→INMP441 | I2S1→MAX98357A | GPIO→Servo & MOSFET',
+    links: [
+      { label: 'Future Electronics (~490–530 ج)', url: 'https://store.fut-electronics.com/products/esp32-s3-devkitc-1' },
+      { label: 'Micro Ohm (~650 ج)', url: 'https://microohm-eg.com/product/esp32-s3-n16r8-devkitc-1-dual-type-c-unassembled-wifi-ble5-development-board/' },
+      { label: 'Makers Electronics', url: 'https://makerselectronics.com/product/esp32-s3-n16r8-development-board-wifi-and-bluetooth/' }
+    ]
+  },
+  {
+    id: 'mic',
+    name: 'مايكروفون INMP441 I2S MEMS',
+    short: 'التقاط الصوت الرقمي بدقة عالية لعزل الضوضاء',
+    zone: 'الطابق السفلي',
+    color: '#eab308',
+    where: 'أقصى الطرف الأيسر (-X = -32 مم) جوه حلقة فوم تعزل اهتزاز الموتور وتحت فتحة صوتية.',
+    size: '14 × 14 × 2.5 مم',
+    wire: 'WS→GPIO4 | SCK→GPIO5 | SD→GPIO6 | L/R→GND | 3.3V',
+    links: [
+      { label: 'Future Electronics (~280–320 ج)', url: 'https://store.fut-electronics.com/products/inmp441-mems-microphone-i2s' },
+      { label: 'Micro Ohm', url: 'https://microohm-eg.com/product/inmp441-digital-mems-microphone-module-24-bit-is-for-esp32/' }
+    ]
+  },
+  {
+    id: 'amp',
+    name: 'أمبليفاير MAX98357A I2S 3W',
+    short: 'تشغيل صوت الرد (TTS) من السيرفر للسماعة',
+    zone: 'الطابق السفلي',
+    color: '#8b5cf6',
+    where: 'الركن الأمامي ناحية الكُم (+X = +22, Y = -22 مم) جنب السماعة مباشرة.',
+    size: '18 × 14 × 3 مم',
+    wire: 'LRC→GPIO15 | BCLK→GPIO16 | DIN→GPIO17 | VIN→5V',
+    links: [
+      { label: 'Makers Electronics', url: 'https://makerselectronics.com/product/max98357a-i2s-3w-class-d-amplifier-module/' }
+    ]
+  },
+  {
+    id: 'spk',
+    name: 'سماعة صغيرة 8Ω (Ø 29mm)',
+    short: 'إخراج صوت الشخصية الناطقة',
+    zone: 'الطابق السفلي',
+    color: '#64748b',
+    where: 'الجدار الجانبي الأيمن-الأمامي (+X = +28, Y = +12 مم) قدام فتحات تهوية في هيكل الساعة.',
+    size: 'قطر 29 مم × سمك 6 مم',
+    wire: 'تتوصل مباشرة بمخرجين (+/-) في MAX98357A',
+    links: [
+      { label: 'Makers Electronics', url: 'https://makerselectronics.com/product/speaker-8%ce%a9-0-25w-%c3%b8-29mm/' },
+      { label: 'كل السماعات (Makers)', url: 'https://makerselectronics.com/product-category/robotics/speakers/' }
+    ]
+  },
+  {
+    id: 'servo',
+    name: '2× موتور سيرفو Micro Servo SG90',
+    short: 'ماتورين على جانبي المفصلة لفتح الغطاء القائم 90° بتوازن وقوة',
+    zone: 'القاعدة (-X, ±Y)',
+    color: '#2563eb',
+    where: 'اتنين سيرفو متماثلين عند (-X = -28, Y = +22 و -22 مم) يرفعوا الغطا 90° من الجنبين بدون التواء.',
+    size: '23 × 12.2 × 29 مم (للواحد)',
+    wire: 'Servo1→GPIO18 | Servo2→GPIO19 | VCC→5V (مع المكثف) | GND',
+    links: [
+      { label: 'Makers Electronics (2× 75 ج = 150 ج)', url: 'https://makerselectronics.com/product/sg90-micro-servo-180-degree/' }
+    ]
+  },
+  {
+    id: 'drv',
+    name: 'درايفر الموتور (LR7843 + 1N4007 + 1000µF 10V)',
+    short: 'سواقة موتور المروحة بالـ PWM وحماية الباور',
+    zone: 'القاعدة (+Y)',
+    color: '#ea580c',
+    where: 'بجوار السيرفو في الجنب الخلفي (+Y = +22, X = +4 مم)، وسلكين الموتور بيمروا عبر المفصلة للغطا.',
+    size: '20 × 12 × 12 مم',
+    wire: 'IN→GPIO7 | OUT→Motor- | Diode 1N4007 عكسي على الموتور',
+    links: [
+      { label: 'LR7843 Module (Op-Tronic 45 ج)', url: 'https://www.op-tronic.com/shop/lr7843-transistor-mosfet-module-704' },
+      { label: '1N4007 Diode (Makers)', url: 'https://makerselectronics.com/product/1n4007-diode-1a-1-1v1a-1kv-do-41/' },
+      { label: '1000µF 10V Cap (Makers)', url: 'https://makerselectronics.com/product/samwha-aluminum-electrolytic-capacitor-1000uf-10v-8x12-5mm-made-in-korea/' }
+    ]
+  },
+  {
+    id: 'motor',
+    name: 'موتور المروحة (F130 DC 5V)',
+    short: 'مثبت جوه الغطاء المفصلي عشان يلف الريشة بالطول قدام وشك',
+    zone: 'داخل الغطاء المفصلي',
+    color: '#d97706',
+    where: 'مركز الغطاء المفصلي (ولما الغطا يقفل بينزل جوه البئر الفاضي في نص القاعدة).',
+    size: '25 × 20 × 15 مم (عمود 2 مم)',
+    wire: 'سلكين مرنين من الـ LR7843 عبر مفصلة الغطا',
+    links: [
+      { label: 'F130 DC 5V (Makers 10 ج)', url: 'https://makerselectronics.com/product/f130-dc-motor-5v/' }
+    ]
+  },
+  {
+    id: 'hall',
+    name: 'حساس الدوران A3144 Hall + مغناطيس N35 12×4mm',
+    short: 'تحديد زاوية الصفر 0° لتثبيت برعي واقف معدول جوه الغطاء',
+    zone: 'الغطاء + ضهر الريشة',
+    color: '#e11d48',
+    where: 'المغناطيس ثابت على طرف الغطاء الداخلي، وحساس A3144 في ضهر الريشة باصص ليه.',
+    size: 'حساس A3144 + مغناطيس N35 (12×4 مم)',
+    wire: 'على الريشة: Output→Wemos S2 Mini Interrupt + Pull-up 10kΩ',
+    links: [
+      { label: 'A3144 (Future 45 ج)', url: 'https://store.fut-electronics.com/products/hall-effect-sensor' },
+      { label: 'N35 Magnet (Makers 25 ج)', url: 'https://makerselectronics.com/?s=magnet&post_type=product&type_aws=true' }
+    ]
+  },
+  {
+    id: 'rmcu',
+    name: 'Wemos S2 Mini (في ضهر الريشة) + LiPo + TP4056',
+    short: 'تشغيل الريشة لاسلكياً عبر ESP-NOW بدون Slip Ring',
+    zone: 'ضهر الريشة الدوارة',
+    color: '#0d9488',
+    where: 'راكبة في ضهر الـ Stripboard ناحية الغطاء مع البطارية عشان وش الريشة يفضل فلات لليدات.',
+    size: 'S2 Mini: 34 × 25 مم + LiPo 50 ج',
+    wire: 'SPI→2× 74HC595 | ESP-NOW من الـ S3 | شحن عبر TP4056 (10kΩ)',
+    links: [
+      { label: 'Wemos S2 Mini (Micro Ohm 400 ج)', url: 'https://microohm-eg.com/esp32-s2-wemos-s2-mini-type-c-usb-development-board-compact-wi-fi-development-board-for-iot-projects-with-4mb-flash-2mb-psram/' },
+      { label: 'البطارية (Abkarino 50 ج)', url: 'https://abkarino.great-site.net/product.php?id=31&i=1' },
+      { label: 'TP4056 Charger (Future 15 ج)', url: 'https://store.fut-electronics.com/products/lithium-battery-charger-and-protection-module' }
+    ]
+  },
+  {
+    id: 'rotor',
+    name: 'ريشة الـ POV (2× 74HC595 + 16 ليد أبيض 1210)',
+    short: 'تلف بالطول جوه الغطا المرفوع 90° وتعرض برعي قدام وشك مباشرة',
+    zone: 'جوه الغطاء القائم',
+    color: '#0284c7',
+    where: 'Stripboard 72×12 مم وشها باصص ليك: 8 ليدات يمين + 8 ليدات شمال مترحلين من المركز.',
+    size: '72 × 12 × 2 مم',
+    wire: '2× 74HC595 Cascade بالـ SPI + مقاومات 220Ω على كل ليد',
+    links: [
+      { label: '74HC595 (Makers 12 ج)', url: 'https://makerselectronics.com/product/74hc595-8-bit-serial-to-serial-parallel-ic-dip-16/' },
+      { label: 'LED SMD 1210 White (UGE)', url: 'https://uge-one.com/product/led-smd-1210-white/' },
+      { label: 'Prototype PCB (Future 20 ج)', url: 'https://store.fut-electronics.com/products/copy-of-dual-side-prototype-pcb-soldering' }
+    ]
+  },
+  {
+    id: 'case',
+    name: 'جسم الساعة 3D + الغطاء + حلقة الحماية',
+    short: 'طباعة 3D مريحة للمعصم بفتحات الحزام والمايك والسماعة',
+    zone: 'الهيكل الخارجي',
+    color: '#475569',
+    where: 'الغلاف المحيط بكل المكونات، مع مفاصل الغطاء في جهة +Y وحلقة الحماية حوالين الريشة.',
+    size: '88 × 74 × 40 مم (ترتفع +18 مم عند الفتح)',
+    wire: 'ملفات الـ STL قابلة للتحميل مباشرة من الزرار أعلاه',
+    links: [
+      { label: 'بحث خيوط طباعة PETG (Amazon.eg)', url: 'https://www.amazon.eg/s?k=PETG+filament+1.75mm' }
+    ]
+  },
+  {
+    id: 'cable',
+    name: 'وصلة الباور للباور بانك (سلك سيليكون 2A)',
+    short: 'يمتد داخل الكُم من الساعة للباور بانك في الجيب',
+    zone: 'مخرج الكُم (+X)',
+    color: '#334155',
+    where: 'يخرج من فتحة Strain-Relief في +X ويمر بمحاذاة الساعد داخل الكم.',
+    size: 'طول ~1.2 – 1.5 متر (USB-C)',
+    wire: 'يتوصل في منفذ USB-C بـ ESP32-S3 ويغذي خط الـ 5V',
+    links: [
+      { label: 'بحث كابل USB-C مرن 2A (Amazon.eg)', url: 'https://www.amazon.eg/s?k=silicone+usb+c+cable+2a' }
+    ]
+  }
+];
+
+let sel = null;
+let yaw = 1.12, pit = 0.34, zoom = 0.96;
+let openT = 1, openP = 1, spin = 0;
+let state = 'SPEAKING', mouth = 0;
+let faces = [], anchors = {};
+let W = 0, H = 0, S = 1;
+
+// Build Parts Cards
+const pl = $('parts');
+PARTS.forEach(p => {
+  const card = document.createElement('div');
+  card.className = 'part-card p-2.5 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] transition-colors flex flex-col justify-between gap-2 cursor-pointer';
+  card.dataset.id = p.id;
+  card.innerHTML = `
+    <div class="flex items-start justify-between gap-2">
+      <div class="min-w-0">
+        <div class="font-bold text-xs sm:text-sm flex items-center gap-1.5">
+          <span class="inline-block w-2.5 h-2.5 rounded-full shrink-0" style="background:${p.color}"></span>
+          <span class="truncate">${p.name}</span>
+        </div>
+        <div class="text-xs text-[var(--muted-foreground)] mt-0.5">${p.short}</div>
+      </div>
+      <span class="text-[11px] px-1.5 py-0.5 rounded bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)] shrink-0">${p.zone}</span>
+    </div>
+    <div class="flex flex-wrap items-center gap-1.5 pt-1 border-t border-[var(--border)]">
+      ${p.links.map(l => `<a href="${l.url}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" class="text-[11px] px-2 py-0.5 rounded bg-[var(--primary)]/12 text-[var(--primary)] hover:bg-[var(--primary)] hover:text-[var(--primary-foreground)] transition-colors font-medium">🛒 ${l.label}</a>`).join('')}
+    </div>
+  `;
+  card.onclick = () => selectPart(sel === p.id ? null : p.id);
+  pl.appendChild(card);
+});
+
+function selectPart(id) {
+  sel = id;
+  [...pl.children].forEach(c => {
+    const active = c.dataset.id === sel;
+    c.classList.toggle('ring-2', active);
+    c.classList.toggle('ring-[var(--primary)]', active);
+    c.classList.toggle('border-[var(--primary)]', active);
+  });
+  if (!sel) {
+    $('inspTitle').textContent = 'اختر مكوناً من القائمة أو من الخريطة';
+    $('inspZone').textContent = 'نظرة عامة';
+    $('inspDot').style.background = 'var(--primary)';
+    $('inspDesc').textContent = 'اضغط على أي مكون تحت لتظليله داخل الساعة 3D ومعرفة مكانه بالملي، متوصل بإيه، ورابط الشراء المباشر من مصر.';
+    $('inspMeta').classList.add('hidden');
+    $('inspLinks').classList.add('hidden');
+    return;
+  }
+  const p = PARTS.find(x => x.id === sel);
+  $('inspTitle').textContent = p.name;
+  $('inspZone').textContent = p.zone;
+  $('inspDot').style.background = p.color;
+  $('inspDesc').textContent = p.short;
+  $('inspWhere').textContent = p.where;
+  $('inspSize').textContent = p.size;
+  $('inspWire').textContent = p.wire;
+  $('inspMeta').classList.remove('hidden');
+  $('inspLinks').innerHTML = p.links.map(l =>
+    `<a href="${l.url}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-medium hover:opacity-90">🛒 شراء من: ${l.label}</a>`
+  ).join('');
+  $('inspLinks').classList.remove('hidden');
+
+  // Auto-open or explode slightly if buried inside
+  if (['motor', 'hall', 'rmcu', 'rotor'].includes(sel) && openT === 0 && +$('exp').value < 35) {
+    $('exp').value = 50;
+    $('expVal').textContent = '50%';
+  }
+}
+
+const col = id => (PARTS.find(p => p.id === id) || { color: '#64748b' }).color;
+
+// 3D Projection & Shading
+function proj(x, y, z) {
+  const cy = Math.cos(yaw), sy = Math.sin(yaw);
+  const X = x * cy - y * sy;
+  const Y = x * sy + y * cy;
+  const cp = Math.cos(pit), sp = Math.sin(pit);
+  const up = z * cp + Y * sp;
+  const dep = Y * cp - z * sp;
+  const f = 680 / (680 + dep);
+  return [W / 2 + X * S * f, H * 0.54 - (up - 10) * S * f, dep];
+}
+
+function shade(hex, k) {
+  const n = parseInt(hex.slice(1), 16);
+  return [n >> 16, (n >> 8) & 255, n & 255].map(v => Math.max(0, Math.min(255, (v * k) | 0)));
+}
+
+function isPartMatch(id) {
+  if (!sel) return true;
+  if (id === sel) return true;
+  if (sel === 'case' && (id === 'lid' || id === 'guard')) return true;
+  return false;
+}
+
+function face(pts, id, c, a = 1, bias = 0, edgeCol = null) {
+  const P = pts.map(p => proj(...p));
+  const u = pts[0], v = pts[1], w = pts[2];
+  const e = [v[0] - u[0], v[1] - u[1], v[2] - u[2]];
+  const f = [w[0] - u[0], w[1] - u[1], w[2] - u[2]];
+  const n = [e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0]];
+  const len = Math.hypot(...n) || 1;
+  const light = 0.52 + 0.55 * Math.abs((n[0] * 0.35 - n[1] * 0.48 + n[2] * 0.8) / len);
+  const match = isPartMatch(id);
+  let alpha = a;
+  let k = light;
+  if (sel) {
+    if (match) { alpha = Math.max(a, 0.92); k *= 1.12; }
+    else { alpha *= 0.16; }
+  }
+  const rgb = shade(c, k);
+  faces.push({
+    P,
+    d: P.reduce((s, p) => s + p[2], 0) / P.length + bias,
+    fill: `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${alpha})`,
+    edge: edgeCol || (sel && match ? 'rgba(255,255,255,0.75)' : `rgba(0,0,0,${alpha * 0.25})`)
+  });
+}
+
+function box(id, cx, cy, z, w, d, h, c = col(id), a = 1, rz = 0, bias = 0) {
+  const C = Math.cos(rz), s = Math.sin(rz);
+  const q = (x, y, zz) => [cx + x * C - y * s, cy + x * s + y * C, zz];
+  const b = [[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, d / 2], [-w / 2, d / 2]];
+  face(b.map(p => q(...p, z + h)), id, c, a, bias);
+  face(b.map(p => q(...p, z)), id, c, a, bias);
+  for (let i = 0; i < 4; i++) {
+    const m = b[i], n = b[(i + 1) % 4];
+    face([q(...m, z), q(...n, z), q(...n, z + h), q(...m, z + h)], id, c, a, bias);
+  }
+}
+
+function cyl(id, cx, cy, z, r, h, c = col(id), a = 1, top = true, n = 28, bias = 0) {
+  const ring = [];
+  for (let i = 0; i <= n; i++) {
+    const t = (i / n) * Math.PI * 2;
+    ring.push([cx + r * Math.cos(t), cy + r * Math.sin(t)]);
+  }
+  for (let i = 0; i < n; i++) {
+    face([[...ring[i], z], [...ring[i + 1], z], [...ring[i + 1], z + h], [...ring[i], z + h]], id, c, a, bias);
+  }
+  if (top) {
+    for (let i = 0; i < n; i++) {
+      face([[cx, cy, z + h], [...ring[i], z + h], [...ring[i + 1], z + h]], id, c, a, bias);
+    }
+  }
+}
+
+// Rounded stadium shape (88x74 ergonomic printable housing)
+function stadiumPts(rx, ry, rCorner, segs = 28) {
+  const pts = [];
+  const dx = rx - rCorner, dy = ry - rCorner;
+  const corners = [
+    [dx, dy, 0],
+    [-dx, dy, Math.PI / 2],
+    [-dx, -dy, Math.PI],
+    [dx, -dy, 1.5 * Math.PI]
+  ];
+  const per = Math.max(3, (segs / 4) | 0);
+  for (const [cx, cy, a0] of corners) {
+    for (let i = 0; i <= per; i++) {
+      const a = a0 + (i / per) * (Math.PI / 2);
+      pts.push([cx + rCorner * Math.cos(a), cy + rCorner * Math.sin(a)]);
+    }
+  }
+  return pts;
+}
+
+function armAndSleeve() {
+  const n = 24, L = [-120, -85, -50, -18, 18, 50, 82, 125];
+  const pt = (x, t, k = 0) => {
+    const s = 1 + (x + 120) / 850;
+    return [x, (32 * s + k) * Math.cos(t), -32 + (22 * s + k) * Math.sin(t)];
+  };
+  for (let j = 0; j < L.length - 1; j++) {
+    const isSleeve = L[j] >= 50;
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2, b = ((i + 1) / n) * Math.PI * 2;
+      face([pt(L[j], a, isSleeve ? 4 : 0), pt(L[j + 1], a, isSleeve ? 4 : 0), pt(L[j + 1], b, isSleeve ? 4 : 0), pt(L[j], b, isSleeve ? 4 : 0)],
+        'arm', isSleeve ? '#2c384b' : '#b7886b', sel ? 0.55 : 0.92, 60);
+    }
+  }
+  // Watch Strap (22mm wide across wrist)
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2, b = ((i + 1) / n) * Math.PI * 2;
+    face([pt(-11, a, 2.2), pt(11, a, 2.2), pt(11, b, 2.2), pt(-11, b, 2.2)], 'case', '#1e2430', 1, 48);
+  }
+}
+
+function buildScene() {
+  faces = [];
+  anchors = {};
+  const ex = +$('exp').value / 100;
+  const xr = $('xrayBtn').getAttribute('aria-pressed') === 'true';
+  // Lid opens 0 -> 90 deg PERPENDICULAR to the arm (hinged along Y-axis at hx = -44 toward hand, facing +X toward sleeve/wearer!)
+  const lidA = openP * (Math.PI / 2);
+  const hx = -44;
+  const hz = 22 + ex * 46;
+  const C = Math.cos(lidA), Sn = Math.sin(lidA);
+  const T_lid = (lx, ly, lz) => {
+    const dx = lx - hx;
+    return [hx + dx * C - lz * Sn, ly, hz + dx * Sn + lz * C];
+  };
+  const lidBox = (id, cx, cy, z0, w, d, h, c = col(id), a = 1, rz = 0, bias = 0) => {
+    const cr = Math.cos(rz), sr = Math.sin(rz);
+    const q = (x, y, zz) => T_lid(cx + x * cr - y * sr, cy + x * sr + y * cr, zz);
+    const b = [[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, d / 2], [-w / 2, d / 2]];
+    face(b.map(p => q(...p, z0 + h)), id, c, a, bias);
+    face(b.map(p => q(...p, z0)), id, c, a, bias);
+    for (let i = 0; i < 4; i++) {
+      const m = b[i], n = b[(i + 1) % 4];
+      face([q(...m, z0), q(...n, z0), q(...n, z0 + h), q(...m, z0 + h)], id, c, a, bias);
+    }
+  };
+  const lidCyl = (id, cx, cy, z0, r, h, c = col(id), a = 1, top = true, n = 26, bias = 0) => {
+    const ring = [];
+    for (let i = 0; i <= n; i++) {
+      const t = (i / n) * Math.PI * 2;
+      ring.push([cx + r * Math.cos(t), cy + r * Math.sin(t)]);
+    }
+    for (let i = 0; i < n; i++) {
+      face([T_lid(...ring[i], z0), T_lid(...ring[i + 1], z0), T_lid(...ring[i + 1], z0 + h), T_lid(...ring[i], z0 + h)], id, c, a, bias);
+    }
+    if (top) {
+      for (let i = 0; i < n; i++) {
+        face([T_lid(cx, cy, z0 + h), T_lid(...ring[i], z0 + h), T_lid(...ring[i + 1], z0 + h)], id, c, a, bias);
+      }
+    }
+  };
+
+  armAndSleeve();
+
+  const cab = [[40, -14, 5], [52, -11, 2], [65, -4, -3], [82, 4, -5], [105, 8, -8], [130, 10, -10]];
+  for (let i = 0; i < cab.length - 1; i++) {
+    const a = cab[i], b = cab[i + 1];
+    face([[a[0], a[1] - 2.2, a[2]], [b[0], b[1] - 2.2, b[2]], [b[0], b[1] + 2.2, b[2]], [a[0], a[1] + 2.2, a[2]]], 'cable', col('cable'), 1, -10);
+    face([[a[0], a[1], a[2] - 2], [b[0], b[1], b[2] - 2], [b[0], b[1], b[2] + 2], [a[0], a[1], a[2] + 2]], 'cable', col('cable'), 1, -10);
+  }
+  anchors.cable = [95, 6, -4];
+
+  // 1) Base Watch Housing (hinge knuckles at +X = 44 perpendicular to arm)
+  const shellAlpha = xr ? 0.14 : 0.96;
+  const basePts = stadiumPts(44, 37, 16, 28);
+  for (let i = 0; i < basePts.length; i++) {
+    const p1 = basePts[i], p2 = basePts[(i + 1) % basePts.length];
+    face([[p1[0], p1[1], -5], [p2[0], p2[1], -5], [p2[0], p2[1], 0], [p1[0], p1[1], 0]], 'case', '#3b475a', 1, 20);
+    face([[0, 0, 0], [p1[0], p1[1], 0], [p2[0], p2[1], 0]], 'case', '#334155', 1, 20);
+  }
+  for (let i = 0; i < basePts.length; i++) {
+    const p1 = basePts[i], p2 = basePts[(i + 1) % basePts.length];
+    face([[p1[0], p1[1], 0], [p2[0], p2[1], 0], [p2[0], p2[1], 22], [p1[0], p1[1], 22]], 'case', '#475569', shellAlpha, 12);
+  }
+  box('case', 0, -40, -2, 24, 6, 8, '#334155', 1);
+  box('case', 0, 40, -2, 24, 6, 8, '#334155', 1);
+  // Hinge knuckles along Y-axis at X = -44 (hand side)
+  box('case', -43, -12, 20, 5, 5, 5, '#64748b', 1);
+  box('case', -43, 12, 20, 5, 5, 5, '#64748b', 1);
+  anchors.case = [44, 0, 11];
+
+  // 2) Base Electronics Layer (shifted cleanly for dual SG90 servos at -X, Y = +-22)
+  const eZ = 2 + ex * 22;
+  const sp = 1 + ex * 0.3;
+
+  // ESP32-S3 shifted to X = +10 so it clears Servo 2 cleanly
+  box('mcu', 10 * sp, -16 * sp, eZ, 52, 25, 2.2, '#111827', 1);
+  box('mcu', 2 * sp, -16 * sp, eZ + 2.2, 18, 16, 3.2, '#cbd5e1', 1);
+  box('mcu', -11 * sp, -16 * sp, eZ + 2.2, 7, 16, 1.4, '#1e293b', 1);
+  box('mcu', 34 * sp, -21 * sp, eZ + 2.2, 6, 7, 3.2, '#94a3b8', 1);
+  box('mcu', 34 * sp, -11 * sp, eZ + 2.2, 6, 7, 3.2, '#94a3b8', 1);
+  box('mcu', 20 * sp, -16 * sp, eZ + 2.2, 3, 3, 1.5, '#16a34a', 1);
+  anchors.mcu = [10 * sp, -16 * sp, eZ + 5];
+
+  // INMP441 Mic centered between the two servos at (-32, 0)
+  cyl('mic', -32 * sp, 0, eZ, 8.0, 3, '#1f2937', 0.9);
+  cyl('mic', -32 * sp, 0, eZ + 3, 6.4, 2, '#4338ca', 1);
+  cyl('mic', -32 * sp, 0, eZ + 5, 2.4, 1.2, '#facc15', 1);
+  anchors.mic = [-32 * sp, 0, eZ + 6];
+
+  box('amp', 12 * sp, 16 * sp, eZ, 17, 13, 2.5, '#6d28d9', 1);
+  box('amp', 12 * sp, 16 * sp, eZ + 2.5, 4, 4, 1.2, '#0f172a', 1);
+  anchors.amp = [12 * sp, 16 * sp, eZ + 4];
+
+  cyl('spk', 30 * sp, 16 * sp, eZ, 11, 5, '#334155', 1);
+  cyl('spk', 30 * sp, 16 * sp, eZ + 5, 8.5, 1, '#0f172a', 1);
+  anchors.spk = [30 * sp, 16 * sp, eZ + 6];
+
+  // Dual SG90 Servos symmetrically on both sides of -X hinge (Y = +22 and Y = -22)
+  for (const sy of [22, -22]) {
+    box('servo', -28 * sp, sy * sp, eZ, 16, 11, 19, '#2563eb', 1);
+    cyl('servo', -32 * sp, sy * sp, eZ + 19, 4, 3, '#e2e8f0', 1);
+    box('servo', -37 * sp, (sy > 0 ? 18 : -18) * sp, 21 + ex * 10, 12, 3, 2, '#f8fafc', 1, sy > 0 ? -0.3 : 0.3);
+  }
+  anchors.servo = [-28 * sp, 22 * sp, eZ + 21];
+
+  box('drv', -2 * sp, 22 * sp, eZ, 16, 11, 2.2, '#ea580c', 1);
+  box('drv', 1 * sp, 23 * sp, eZ + 2.2, 8, 4, 9, '#1e293b', 1);
+  cyl('drv', -8 * sp, 22 * sp, eZ + 2.2, 4, 10, '#0f172a', 1);
+  anchors.drv = [-2 * sp, 22 * sp, eZ + 12];
+
+  // 3) Hinged Upright Lid (SOLID OPAQUE BACK — never transparent!)
+  const lidPts = stadiumPts(44, 37, 16, 24);
+  for (let i = 0; i < lidPts.length; i++) {
+    const p1 = lidPts[i], p2 = lidPts[(i + 1) % lidPts.length];
+    face([T_lid(p1[0], p1[1], 0), T_lid(p2[0], p2[1], 0), T_lid(p2[0], p2[1], 10), T_lid(p1[0], p1[1], 10)], 'case', '#475569', 1.0);
+    face([T_lid(0, 0, 12), T_lid(p1[0], p1[1], 10), T_lid(p2[0], p2[1], 10)], 'case', '#334155', 1.0, -2);
+  }
+
+  // F130 Motor mounted inside the lid (shaft points along -lz toward -X / user's hand when open)
+  const mOff = -ex * 20;
+  lidCyl('case', 0, 0, -4 + mOff, 12, 14, '#334155', 0.9);
+  lidCyl('motor', 0, 0, -14 + mOff, 9, 20, '#d97706', 1);
+  lidCyl('motor', 0, 0, -21 + mOff, 1.6, 7, '#e2e8f0', 1);
+  anchors.motor = T_lid(0, 9, -4 + mOff);
+
+  // N35 Magnet mounted inside lid rim
+  lidBox('hall', 0, 22, -12 + mOff, 6, 6, 3.5, '#e11d48', 1);
+
+  // Protective Transparent Guard Ring around spinning blade inside lid
+  const gOff = -ex * 36;
+  lidCyl('guard', 0, 0, -24 + gOff, 35.5, 16, '#38bdf8', 0.1, false, 32, -4);
+  lidCyl('guard', 0, 0, -24 + gOff, 35.5, 0.8, '#7dd3fc', 0.18, false, 32, -4);
+  anchors.guard = T_lid(22, 26, -24 + gOff);
+
+  // Spinning 2D POV Blade inside the upright lid (lz = -21)
+  const bZ = -21 - ex * 55;
+  const slowMode = $('slow').checked;
+  const bladeAlpha = (openP < 0.99 || slowMode) ? 1 : 0.16;
+  const cS = Math.cos(spin), sS = Math.sin(spin);
+
+  lidBox('rotor', 0, 0, bZ, 68, 10, 1.6, '#0f172a', bladeAlpha, spin);
+  lidBox('rotor', 14 * cS, 14 * sS, bZ + 1.8, 7, 5, 1.6, '#1e293b', bladeAlpha, spin);
+  lidBox('rotor', -14 * cS, -14 * sS, bZ + 1.8, 7, 5, 1.6, '#1e293b', bladeAlpha, spin);
+  if (openP < 0.99 || slowMode) {
+    for (let i = 0; i < 8; i++) {
+      const rRight = 2.0 + i * 3.85;
+      const rLeft = -(2.0 + (i + 0.5) * 3.85);
+      lidBox('rotor', rRight * cS, rRight * sS, bZ - 1.1, 1.8, 1.8, 1.0, '#f8fafc', 1, spin);
+      lidBox('rotor', rLeft * cS, rLeft * sS, bZ - 1.1, 1.8, 1.8, 1.0, '#f8fafc', 1, spin);
+    }
+  }
+  lidBox('rmcu', 0, 0, bZ + 1.8, 22, 16, 3.2, '#0d9488', bladeAlpha, spin);
+  lidBox('rmcu', 0, 0, bZ + 5.0, 16, 12, 3.0, '#cbd5e1', bladeAlpha, spin);
+  lidBox('hall', 22 * cS, 22 * sS, bZ + 1.8, 3.5, 3.5, 2.2, '#e11d48', bladeAlpha, spin);
+
+  anchors.rotor = T_lid(26 * cS, 26 * sS, bZ);
+  anchors.rmcu = T_lid(0, 0, bZ + 4);
+  anchors.hall = T_lid(22 * cS, 22 * sS, bZ + 2);
+
+  return { T_lid, bZ: bZ - 1.5 };
+}
+
+// Render Bor'i 16-Ring White-LED Portrait UPRIGHT inside the Raised Lid!
+const SPEECH_SEQ = [
+  0.85, 0.35, 0.95, 0.25, 0.70, 0.90, 0.15, 0.0,
+  0.65, 0.95, 0.40, 0.80, 0.30, 0.90, 0.55, 0.10, 0.0, 0.0,
+  0.75, 0.95, 0.30, 0.85, 0.50, 0.90, 0.20, 0.70, 0.10, 0.0
+];
+
+function drawPOV(povCtx, t) {
+  if (openP < 0.98) return;
+  const { T_lid, bZ } = povCtx;
+  const slow = $('slow').checked;
+  const blink = (t % 3500) < 130;
+  const think = state === 'THINKING';
+  const lis = state.startsWith('LISTEN') || state === 'SILENCE';
+  const maxR = 33.0;
+
+  const sampleWhite = (X, Y) => {
+    const nx = X / maxR;
+    const ny = Y / maxR;
+    const r = Math.hypot(nx, ny);
+
+    if (r > 0.94 && r < 0.99) return 0.45;
+
+    // 1) Sculpted Wavy Hair / Pompadour on top
+    const hairMain = ((nx - 0.04) ** 2) / (0.46 ** 2) + ((ny + 0.56) ** 2) / (0.24 ** 2) <= 1.0;
+    const hairCurl = ((nx + 0.22) ** 2) / (0.20 ** 2) + ((ny + 0.44) ** 2) / (0.14 ** 2) <= 1.0;
+    const sideburn = Math.abs(Math.abs(nx) - 0.43) < 0.055 && ny > -0.45 && ny < -0.10;
+    if ((hairMain || hairCurl || sideburn) && ny < -0.10) {
+      if (!(ny > -0.37 && Math.abs(nx) < 0.36 && !sideburn)) return 1.0;
+    }
+
+    // 2) Jawline & Ears
+    const faceDist = (nx * nx) / (0.44 ** 2) + ((ny + 0.02) ** 2) / (0.46 ** 2);
+    if (faceDist <= 1.0 && faceDist >= 0.80 && ny > -0.30) return 0.72;
+    for (const ex of [-0.46, 0.46]) {
+      if (((nx - ex) ** 2) / (0.07 ** 2) + ((ny + 0.05) ** 2) / (0.12 ** 2) <= 1.0) return 0.65;
+    }
+
+    // 3) Shoulders & Collar
+    if (ny >= 0.48 && ny <= 0.88) {
+      const collar = (nx * nx) / (0.22 ** 2) + ((ny - 0.50) ** 2) / (0.11 ** 2);
+      if (collar <= 1.0 && collar >= 0.45) return 0.95;
+      const shoulderY = 0.52 + Math.abs(nx) * 0.28;
+      if (Math.abs(ny - shoulderY) < 0.065 && Math.abs(nx) < 0.70) return 0.85;
+      if (ny > shoulderY + 0.04 && Math.abs(nx) < 0.66 && r < 0.90) {
+        if ((((nx * 18) | 0) + ((ny * 18) | 0)) % 2 === 0) return 0.35;
+      }
+    }
+
+    // 4) Eyebrows
+    const browBase = lis ? -0.34 : -0.31;
+    for (const side of [-1, 1]) {
+      const bx = side * 0.21;
+      const by = browBase + (think && side === 1 ? -0.045 : 0);
+      if (Math.abs(nx - bx) < 0.12 && Math.abs(ny - by) < 0.032) return 0.95;
+    }
+
+    // 5) Crisp Expressive Eyes (No Glasses)
+    for (const gx of [-0.21, 0.21]) {
+      const dx = nx - gx, dy = ny + 0.14;
+      if (blink && !think) {
+        if (Math.abs(dy) < 0.028 && Math.abs(dx) < 0.095) return 1.0;
+      } else {
+        const lookX = think ? Math.sin(t / 380) * 0.04 : 0;
+        const ry = lis ? 0.105 : think ? 0.08 : 0.095;
+        const eDist = ((dx - lookX) ** 2) / (0.095 ** 2) + (dy * dy) / (ry ** 2);
+        if (eDist <= 1.0) return 1.0;
+      }
+    }
+
+    // 6) Intact Cute Nose
+    if ((nx * nx) / (0.055 ** 2) + ((ny - 0.06) ** 2) / (0.045 ** 2) <= 1.0) return 0.9;
+
+    // 7) Clean D-Shaped Talking Mouth
+    const my = ny - 0.26;
+    if (state === 'SPEAKING') {
+      const hw = 0.18 + mouth * 0.05;
+      const depth = 0.03 + mouth * 0.14;
+      if (mouth < 0.16) {
+        return (Math.abs(nx) < hw && Math.abs(my - (0.03 - nx * nx * 1.1)) < 0.035) ? 1.0 : 0;
+      }
+      const topEdge = -0.02 + (nx * nx) * 0.45;
+      const botEdge = topEdge + depth * (1 - (nx / hw) ** 2);
+      if (Math.abs(nx) <= hw && my >= topEdge - 0.035 && my <= botEdge + 0.035) {
+        if (my <= topEdge + 0.025 || my >= botEdge - 0.025 || Math.abs(nx) >= hw - 0.035) return 1.0;
+        return 0.28;
+      }
+      return 0;
+    }
+    if (think) {
+      const active = ((t / 300) | 0) % 3;
+      for (let k = 0; k < 3; k++) {
+        const dx = nx - (0.52 + k * 0.11);
+        const dy = ny + (0.38 + k * 0.09);
+        if (dx * dx + dy * dy < (k === active ? 0.0045 : 0.0022)) return 1.0;
+      }
+      return (Math.abs(my + nx * 0.18) < 0.03 && Math.abs(nx) < 0.12) ? 0.95 : 0;
+    }
+    if (lis) {
+      const d = Math.hypot(nx / 1.2, my);
+      return (d < 0.075 && d > 0.03) ? 0.95 : 0;
+    }
+    if (Math.abs(nx) < 0.18 && Math.abs(my - (0.045 - nx * nx * 1.4)) < 0.034) return 1.0;
+    return 0;
+  };
+
+  if (!slow) {
+    g.fillStyle = 'rgba(6, 10, 18, 0.88)';
+    g.beginPath();
+    for (let j = 0; j <= 44; j++) {
+      const pt3 = T_lid(34 * Math.sin((j / 44) * Math.PI * 2), 34 * Math.cos((j / 44) * Math.PI * 2), bZ);
+      const p = proj(...pt3);
+      j ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]);
+    }
+    g.fill();
+  }
+
+  for (let i = 0; i < 16; i++) {
+    const r = 2.0 + i * 1.95;
+    const drawDot = angle => {
+      const bx = r * Math.cos(angle), by = r * Math.sin(angle);
+      const lum = sampleWhite(bx, by);
+      if (lum <= 0) return;
+      // Map Bor'i upright (-by -> lx, -bx -> ly) facing +X toward wearer/sleeve!
+      const pt3 = T_lid(-by, -bx, bZ - 0.5);
+      const p = proj(...pt3);
+      g.fillStyle = `rgba(248, 250, 252, ${lum})`;
+      g.beginPath();
+      g.arc(p[0], p[1], Math.max(1.25, S * 0.68), 0, Math.PI * 2);
+      g.fill();
+    };
+    if (slow) {
+      drawDot(i % 2 === 0 ? spin : spin + Math.PI);
+    } else {
+      for (let j = 0; j < 96; j++) drawDot((j / 96) * Math.PI * 2);
+    }
+  }
+}
+
+function getStageGradient() {
+  const isLight = document.documentElement.classList.contains('light');
+  const grad = g.createRadialGradient(W * 0.5, H * 0.35, 20, W * 0.5, H * 0.5, Math.max(W, H) * 0.7);
+  if (isLight) {
+    grad.addColorStop(0, '#e2e8f0');
+    grad.addColorStop(1, '#cbd5e1');
+  } else {
+    grad.addColorStop(0, '#1e293b');
+    grad.addColorStop(1, '#090d16');
+  }
+  return grad;
+}
+
+function draw(t) {
+  const dpr = window.devicePixelRatio || 1;
+  const w = cv.clientWidth, h = cv.clientHeight;
+  if (cv.width !== (w * dpr) | 0 || cv.height !== (h * dpr) | 0) {
+    cv.width = (w * dpr) | 0;
+    cv.height = (h * dpr) | 0;
+  }
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  W = w; H = h;
+  const ex = +$('exp').value / 100;
+  S = Math.min(w / 185, h / (165 + ex * 110 + openP * 38)) * zoom;
+
+  g.fillStyle = getStageGradient();
+  g.fillRect(0, 0, w, h);
+
+  g.save();
+  g.translate(0, ex * h * 0.16 + openP * h * 0.14);
+
+  openP += Math.max(-0.015, Math.min(0.015, openT - openP));
+  if (openP > 0.99) spin += $('slow').checked ? 0.035 : 0.85;
+  if (state === 'SPEAKING') {
+    const step = t / 105;
+    const i = Math.floor(step) % SPEECH_SEQ.length;
+    const j = (i + 1) % SPEECH_SEQ.length;
+    const f = step - Math.floor(step);
+    mouth = SPEECH_SEQ[i] * (1 - f) + SPEECH_SEQ[j] * f;
+  } else {
+    mouth = 0;
+  }
+
+  const povCtx = buildScene();
+  faces.sort((a, b) => b.d - a.d);
+  for (const f of faces) {
+    g.beginPath();
+    f.P.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])));
+    g.closePath();
+    g.fillStyle = f.fill;
+    g.fill();
+    g.strokeStyle = f.edge;
+    g.lineWidth = 0.55;
+    g.stroke();
+  }
+
+  drawPOV(povCtx, t);
+
+  // Leader callout labels for selected or exploded parts
+  const toShow = sel ? [sel] : ex > 0.45 ? ['mcu', 'mic', 'spk', 'servo', 'motor', 'rmcu', 'rotor', 'cable'] : [];
+  g.font = '11px Tahoma, sans-serif';
+  const items = toShow.filter(i => anchors[i]).map(i => ({ i, p: proj(...anchors[i]) })).sort((a, b) => a.p[1] - b.p[1]);
+  const lastY = [-999, -999];
+  items.forEach(o => {
+    const side = o.p[0] < W / 2 ? 0 : 1;
+    const y = Math.max(o.p[1], lastY[side] + 22);
+    lastY[side] = y;
+    const label = PARTS.find(p => p.id === o.i).name.split('(')[0].trim();
+    const tw = g.measureText(label).width + 14;
+    const x = side ? W - tw - 8 : 8;
+    g.strokeStyle = 'rgba(255,255,255,0.65)';
+    g.lineWidth = 1;
+    g.beginPath();
+    g.moveTo(o.p[0], o.p[1]);
+    g.lineTo(side ? x : x + tw, y);
+    g.stroke();
+    g.fillStyle = 'rgba(15,23,42,0.88)';
+    g.fillRect(x, y - 10, tw, 19);
+    g.strokeStyle = col(o.i);
+    g.strokeRect(x, y - 10, tw, 19);
+    g.fillStyle = '#f8fafc';
+    g.textAlign = 'right';
+    g.fillText(label, x + tw - 7, y + 3);
+  });
+
+  g.restore();
+  requestAnimationFrame(draw);
+}
+
+window.addEventListener('themechange', () => {});
+
+// Pointer / Zoom / Presets
+let drag = null;
+cv.onpointerdown = e => { drag = [e.clientX, e.clientY]; cv.setPointerCapture(e.pointerId); };
+cv.onpointerup = cv.onpointercancel = () => { drag = null; };
+cv.onpointermove = e => {
+  if (!drag) return;
+  yaw += (e.clientX - drag[0]) * 0.008;
+  pit = Math.max(0.08, Math.min(1.52, pit + (e.clientY - drag[1]) * 0.006));
+  drag = [e.clientX, e.clientY];
+};
+cv.addEventListener('wheel', e => {
+  e.preventDefault();
+  zoom = Math.max(0.55, Math.min(2.5, zoom * (e.deltaY < 0 ? 1.08 : 0.92)));
+}, { passive: false });
+
+$('zin').onclick = () => { zoom = Math.min(2.5, zoom * 1.18); };
+$('zout').onclick = () => { zoom = Math.max(0.55, zoom / 1.18); };
+$('exp').oninput = e => { $('expVal').textContent = e.target.value + '%'; };
+$('xrayBtn').onclick = e => {
+  const on = e.target.getAttribute('aria-pressed') !== 'true';
+  e.target.setAttribute('aria-pressed', String(on));
+  e.target.classList.toggle('border-[var(--primary)]', on);
+  e.target.classList.toggle('text-[var(--primary)]', on);
+};
+
+document.querySelectorAll('.cam-btn').forEach(b => {
+  b.onclick = () => {
+    const m = b.dataset.cam;
+    if (m === 'iso') { yaw = 1.12; pit = 0.34; zoom = 0.96; }
+    if (m === 'front') { yaw = Math.PI / 2; pit = 0.20; zoom = 1.08; openT = 1; }
+    if (m === 'side') { yaw = 0; pit = 0.24; zoom = 1.0; }
+    if (m === 'top') { yaw = Math.PI / 2; pit = 1.48; zoom = 1.02; }
+  };
+});
+
+// Scenario Simulation
+const STEPS = [
+  '1. كلمة التنبيه وفتح الغطاء + طلوع المروحة',
+  '2. تسجيل الشطرين (سكتة 2–3 ثواني بعد كل شطر)',
+  '3. ASR: تحويل الصوت لنص عربي',
+  '4. البحث في الداتاسيت (Hash Lookup)',
+  '5. التشكيل (مرجع + قواعد نحو وصرف + ML Predict)',
+  '6. الكتابة العروضية ← Binary Sequence',
+  '7. مقارنة Hash Map في tafeelah بنفس الطول',
+  '8. LLM: تنسيق النتيجة حسب الـ Schema',
+  '9. TTS: إرسال الصوت للساعة + حركة الشخصية'
+];
+STEPS.forEach(s => {
+  const li = document.createElement('li');
+  li.className = 'step px-2 py-0.5 border-r-2 border-[var(--border)] text-[var(--muted-foreground)]';
+  li.textContent = s;
+  $('steps').appendChild(li);
+});
+
+const END = {
+  db: '«البيت موجود في الداتاسيت: بحر الطويل، للشاعر امرئ القيس (العصر الجاهلي).»',
+  new: '«البيت موزون وسليم: بحر الطويل، تام.»',
+  one: '«أقرب بحر هو الكامل، والكلمة الفلانية كسرت التفعيلة. تحب تعدلها على أنهي وزن من الخيارات؟»',
+  multi: '«الوزن ينفع لأكتر من بحر؛ سمعني بيت تاني عشان آخد التقاطع بينهم.»',
+  bad: '«البيت مكسور وزناً ومش مطابق لأي بحر.»'
+};
+
+let runId = 0;
+const sleep = (ms, id) => new Promise((ok, no) => setTimeout(() => (id === runId ? ok() : no()), ms));
+function setUI(st, txt, idx) {
+  state = st;
+  $('state').textContent = st;
+  $('say').textContent = txt;
+  document.querySelectorAll('.react-btn').forEach(b => {
+    const r = b.dataset.react;
+    const active = r === st || (r === 'LISTENING' && st === 'SILENCE');
+    b.classList.toggle('border-[var(--primary)]', active);
+    b.classList.toggle('text-[var(--primary)]', active);
+    b.classList.toggle('font-bold', active);
+  });
+  [...$('steps').children].forEach((li, k) => {
+    li.classList.toggle('font-bold', k === idx);
+    li.classList.toggle('text-[var(--foreground)]', k === idx);
+    li.classList.toggle('border-[var(--primary)]', k <= idx && !li.classList.contains('line-through'));
+  });
+}
+const REACT_MSG = {
+  SPEAKING: 'برعي بيتكلم على ريشة الـ 16 ليد أبيض! (حركة D ناعمة للبق).',
+  LISTENING: 'برعي بيسمعك بتركيز…',
+  THINKING: 'برعي بيفكر في البحر والتفعيلات…',
+  IDLE: 'برعي واقف مبتسم وبيشاور.'
+};
+document.querySelectorAll('.react-btn').forEach(b => {
+  b.onclick = () => {
+    runId++;
+    resetSteps();
+    openT = 1;
+    const r = b.dataset.react;
+    setUI(r, REACT_MSG[r], -1);
+  };
+});
+function resetSteps() {
+  [...$('steps').children].forEach(li => {
+    li.className = 'step px-2 py-0.5 border-r-2 border-[var(--border)] text-[var(--muted-foreground)]';
+  });
+}
+
+$('openBtn').onclick = () => {
+  runId++;
+  resetSteps();
+  openT = openT ? 0 : 1;
+  setUI(openT ? 'OPEN' : 'IDLE', openT ? 'المروحة طالعة وبتلف.' : 'الساعة مقفولة.', -1);
+};
+
+$('run').onclick = async () => {
+  const id = ++runId;
+  const s = $('scn').value;
+  resetSteps();
+  $('exp').value = 0;
+  $('expVal').textContent = '0%';
+  try {
+    openT = 1;
+    setUI('WAKE', 'سمعت كلمة التنبيه: السيرفو يفتح الغطا ويرفع المروحة.', 0);
+    await sleep(1800, id);
+    setUI('LISTENING', 'بسمع الشطر الأول (Streaming على WebSocket)…', 1);
+    await sleep(2200, id);
+    setUI('SILENCE', 'سكتة 2–3 ثواني: الشطر الأول خلص.', 1);
+    await sleep(1800, id);
+    setUI('LISTENING', 'بسمع الشطر التاني…', 1);
+    await sleep(2200, id);
+    setUI('SILENCE', 'سكتة: البيت اكتمل.', 1);
+    await sleep(1600, id);
+    setUI('THINKING', 'تشغيل ASR لتحويل الكلام لنص…', 2);
+    await sleep(1300, id);
+    setUI('THINKING', s === 'db' ? 'لقيت البيت موجود في الداتاسيت!' : 'مش موجود في الداتاسيت، هكمل التحليل…', 3);
+    await sleep(1300, id);
+    if (s === 'db') {
+      [4, 5, 6].forEach(k => {
+        const li = $('steps').children[k];
+        li.classList.add('line-through', 'opacity-40');
+      });
+    } else {
+      setUI('THINKING', 'تشكيل بالمرجع والقواعد + predict للباقي…', 4);
+      await sleep(1400, id);
+      setUI('THINKING', 'تحويل لكتابة عروضية و sequence…', 5);
+      await sleep(1300, id);
+      setUI('THINKING', 'مقارنة بالهاش ماب في tafeelah بنفس الطول…', 6);
+      await sleep(1400, id);
+    }
+    setUI('THINKING', 'صياغة النتيجة بالـ LLM حسب الـ Schema…', 7);
+    await sleep(1200, id);
+    setUI('SPEAKING', END[s], 8);
+    await sleep(4800, id);
+    if (s === 'multi' || s === 'one') {
+      setUI('LISTENING', s === 'multi' ? 'مستني البيت التاني للتقاطع…' : 'مستني اختيارك للتفعيلة…', 1);
+      await sleep(3000, id);
+      setUI('SPEAKING', s === 'multi' ? '«بعد دمج النتيجتين، البحر المشترك هو الطويل.»' : '«تمام، تم تعديل الكلمة على التفعيلة المختارة.»', 8);
+      await sleep(3400, id);
+    }
+    openT = 0;
+    setUI('IDLE', 'خلصنا. المروحة بتنزل والغطا بيقفل.', 99);
+  } catch (_) {}
+};
+
+// =========================================================
+// Real Watertight ASCII STL Generator (in Millimeters)
+// =========================================================
+function triNormal(a, b, c) {
+  const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
+  const vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+  const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+  const l = Math.hypot(nx, ny, nz) || 1;
+  return [nx / l, ny / l, nz / l];
+}
+
+function addBoxSTL(tris, cx, cy, z0, w, d, h) {
+  const x0 = cx - w / 2, x1 = cx + w / 2, y0 = cy - d / 2, y1 = cy + d / 2, z1 = z0 + h;
+  const v = [
+    [x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0],
+    [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]
+  ];
+  const q = (a, b, c, d) => { tris.push([v[a], v[b], v[c]], [v[a], v[c], v[d]]); };
+  q(0, 3, 2, 1); q(4, 5, 6, 7);
+  q(0, 1, 5, 4); q(1, 2, 6, 5); q(2, 3, 7, 6); q(3, 0, 4, 7);
+}
+
+function addHollowRingSTL(tris, cx, cy, z0, rOut, rIn, h, segs = 40) {
+  const z1 = z0 + h;
+  for (let i = 0; i < segs; i++) {
+    const a1 = (i / segs) * Math.PI * 2, a2 = ((i + 1) / segs) * Math.PI * 2;
+    const xo1 = cx + rOut * Math.cos(a1), yo1 = cy + rOut * Math.sin(a1);
+    const xo2 = cx + rOut * Math.cos(a2), yo2 = cy + rOut * Math.sin(a2);
+    const xi1 = cx + rIn * Math.cos(a1), yi1 = cy + rIn * Math.sin(a1);
+    const xi2 = cx + rIn * Math.cos(a2), yi2 = cy + rIn * Math.sin(a2);
+    // Outer wall
+    tris.push([[xo1, yo1, z0], [xo2, yo2, z0], [xo2, yo2, z1]], [[xo1, yo1, z0], [xo2, yo2, z1], [xo1, yo1, z1]]);
+    // Inner wall
+    tris.push([[xi2, yi2, z0], [xi1, yi1, z0], [xi1, yi1, z1]], [[xi2, yi2, z0], [xi1, yi1, z1], [xi2, yi2, z1]]);
+    // Top & Bottom
+    tris.push([[xi1, yi1, z1], [xo1, yo1, z1], [xo2, yo2, z1]], [[xi1, yi1, z1], [xo2, yo2, z1], [xi2, yi2, z1]]);
+    tris.push([[xo1, yo1, z0], [xi1, yi1, z0], [xi2, yi2, z0]], [[xo1, yo1, z0], [xi2, yi2, z0], [xo2, yo2, z0]]);
+  }
+}
+
+function addPrismSTL(tris, pts, z0, h) {
+  const z1 = z0 + h;
+  const n = pts.length;
+  const cx = pts.reduce((s, p) => s + p[0], 0) / n;
+  const cy = pts.reduce((s, p) => s + p[1], 0) / n;
+  for (let i = 0; i < n; i++) {
+    const p1 = pts[i], p2 = pts[(i + 1) % n];
+    tris.push([[cx, cy, z0], [p2[0], p2[1], z0], [p1[0], p1[1], z0]]);
+    tris.push([[cx, cy, z1], [p1[0], p1[1], z1], [p2[0], p2[1], z1]]);
+    tris.push([[p1[0], p1[1], z0], [p2[0], p2[1], z0], [p2[0], p2[1], z1]]);
+    tris.push([[p1[0], p1[1], z0], [p2[0], p2[1], z1], [p1[0], p1[1], z1]]);
+  }
+}
+
+function buildSTLText(name, tris) {
+  let out = `solid ${name}\n`;
+  for (const [a, b, c] of tris) {
+    const n = triNormal(a, b, c);
+    out += `  facet normal ${n[0].toFixed(4)} ${n[1].toFixed(4)} ${n[2].toFixed(4)}\n    outer loop\n`;
+    out += `      vertex ${a[0].toFixed(3)} ${a[1].toFixed(3)} ${a[2].toFixed(3)}\n`;
+    out += `      vertex ${b[0].toFixed(3)} ${b[1].toFixed(3)} ${b[2].toFixed(3)}\n`;
+    out += `      vertex ${c[0].toFixed(3)} ${c[1].toFixed(3)} ${c[2].toFixed(3)}\n`;
+    out += `    endloop\n  endfacet\n`;
+  }
+  out += `endsolid ${name}\n`;
+  return out;
+}
+
+function addHollowStadiumSTL(tris, rx, ry, rCorner, wall, z0, h, segs = 40) {
+  const out = stadiumPts(rx, ry, rCorner, segs);
+  const inn = stadiumPts(rx - wall, ry - wall, Math.max(2, rCorner - wall), segs);
+  const n = Math.min(out.length, inn.length);
+  const z1 = z0 + h;
+  for (let i = 0; i < n; i++) {
+    const o1 = out[i], o2 = out[(i + 1) % n];
+    const i1 = inn[i], i2 = inn[(i + 1) % n];
+    tris.push([[o1[0], o1[1], z0], [o2[0], o2[1], z0], [o2[0], o2[1], z1]], [[o1[0], o1[1], z0], [o2[0], o2[1], z1], [o1[0], o1[1], z1]]);
+    tris.push([[i2[0], i2[1], z0], [i1[0], i1[1], z0], [i1[0], i1[1], z1]], [[i2[0], i2[1], z0], [i1[0], i1[1], z1], [i2[0], i2[1], z1]]);
+    tris.push([[i1[0], i1[1], z1], [o1[0], o1[1], z1], [o2[0], o2[1], z1]], [[i1[0], i1[1], z1], [o2[0], o2[1], z1], [i2[0], i2[1], z1]]);
+    tris.push([[o1[0], o1[1], z0], [i1[0], i1[1], z0], [i2[0], i2[1], z0]], [[o1[0], o1[1], z0], [i2[0], i2[1], z0], [o2[0], o2[1], z0]]);
+  }
+}
+
+function downloadSTL(part) {
+  const tris = [];
+  if (part === 'base') {
+    const outer = stadiumPts(44, 37, 16, 40);
+    addPrismSTL(tris, outer, 0, 3);
+    addHollowStadiumSTL(tris, 44, 37, 16, 2.5, 3, 19, 40);
+    addBoxSTL(tris, 0, -40.5, 0, 24, 7, 8);
+    addBoxSTL(tris, 0, 40.5, 0, 24, 7, 8);
+    addBoxSTL(tris, -43, -12, 20, 6, 6, 6);
+    addBoxSTL(tris, -43, 12, 20, 6, 6, 6);
+  } else if (part === 'lid') {
+    const lid = stadiumPts(44, 37, 16, 40);
+    addHollowStadiumSTL(tris, 44, 37, 16, 2.5, 0, 10, 40);
+    addPrismSTL(tris, lid, 10, 2.2);
+    // Integrated F130 Motor Cup inside center of lid
+    addHollowRingSTL(tris, 0, 0, 2, 12.5, 10.2, 8, 36);
+    addBoxSTL(tris, -43, 0, 0, 6, 14, 6);
+  } else if (part === 'cradle') {
+    // Protective Safety Guard Ring mounting onto inside of lid
+    addHollowRingSTL(tris, 0, 0, 0, 38, 36, 16, 48);
+  } else if (part === 'blade') {
+    addBoxSTL(tris, 0, 0, 0, 72, 10, 1.8);
+    addHollowRingSTL(tris, 0, 0, 1.8, 5.5, 1.0, 4.0, 28);
+    addBoxSTL(tris, 0, -4.2, 1.8, 70, 1.6, 1.4);
+    addBoxSTL(tris, 0, 4.2, 1.8, 70, 1.6, 1.4);
+  }
+  const blob = new Blob([buildSTLText(`bahr_watch_${part}`, tris)], { type: 'model/stl' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `watch_${part}.stl`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+document.querySelectorAll('.stl-btn').forEach(b => {
+  b.onclick = () => downloadSTL(b.dataset.stl);
+});
+
+requestAnimationFrame(draw);
+</script>
+</body>
+</html>

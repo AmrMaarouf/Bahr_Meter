@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+*.ipynb
+example/
+tts_out/
+.env
