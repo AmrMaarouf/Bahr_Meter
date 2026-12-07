@@ -5,3 +5,12 @@ __pycache__/
 data/
 hf_cache/
 .env
+**/__pycache__/
+*.pyo
+.pytest_cache/
+.ipynb_checkpoints/
+.git/
+.venv/
+venv/
+.env.*
+!.env.example
