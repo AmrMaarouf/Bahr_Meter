@@ -1,8 +1,10 @@
-"""Unit tests for the Bahr_Meter Second_Phase Roaa lookup package."""
+"""Unit tests for the Bahr_Meter Second_Phase Roaa lookup and LLM stage."""
 
+import json
 import os
 import sys
 import tempfile
+import types
 import unittest
 from pathlib import Path
 
@@ -13,7 +15,8 @@ if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
 from data_loader import LookupDataBundle, load_all_tables  # noqa: E402
-from lookup_index import LookupIndex, make_no_leak_index  # noqa: E402
+from llm_analyzer import analyze_with_llm, build_fallback_llm_result  # noqa: E402
+from lookup_index import make_no_leak_index  # noqa: E402
 from normalization import (  # noqa: E402
     as_list,
     check_normalization,
@@ -22,8 +25,8 @@ from normalization import (  # noqa: E402
     strip_diacritics,
     tam_label,
 )
-from pipeline import LookupPipeline, analyze_bayt, merge_results  # noqa: E402
-from tafeelah_index import TafeelahIndex, classify_shatr  # noqa: E402
+from pipeline import LookupPipeline, merge_results  # noqa: E402
+from tafeelah_index import classify_shatr  # noqa: E402
 
 
 def _make_sample_bundle() -> LookupDataBundle:
@@ -142,13 +145,27 @@ class LookupTests(unittest.TestCase):
         )
         self.assertEqual(res_bayt["status"], "found_in_dataset")
         self.assertEqual(res_bayt["match_type"], "exact_bayt")
-        self.assertEqual(res_bayt["match"]["meter_id"], 1)
-        self.assertEqual(res_bayt["match"]["meter_ar"], "الطويل")
+        self.assertFalse(res_bayt["is_broken"])
+        self.assertTrue(res_bayt["belongs_to_meter"])
+        self.assertEqual(res_bayt["meter_ids"], [1])
 
         res_shatr = self.pipe.analyze("شطر غير موجود", "وكما علمت شمائلي وتكرمي", use_fuzzy=False)
         self.assertEqual(res_shatr["status"], "found_in_dataset")
         self.assertEqual(res_shatr["match_type"], "exact_shatr")
-        self.assertEqual(res_shatr["match"]["meter_id"], 5)
+        self.assertEqual(res_shatr["meter_ids"], [5])
+
+    def test_single_shatr_match_does_not_mask_broken_other_shatr_when_sequences_given(self):
+        # First shatr exists in lookup, second shatr is altered and broken in 2 feet
+        res = self.pipe.analyze(
+            "أفاطم مهلا بعض هذا التدلل",
+            "شطر مختلف تماما ومكسور الوزن",
+            seq1="11010110101011010110110",
+            seq2="00010110101011010110000",
+            use_fuzzy=False,
+        )
+        self.assertEqual(res["status"], "broken")
+        self.assertTrue(res["is_broken"])
+        self.assertFalse(res["belongs_to_meter"])
 
     def test_fuzzy_lookup_tolerates_asr_typo(self):
         res = self.pipe.analyze("افاطم مهلا بعض هدا التدلل", "شطر اخر")
@@ -168,7 +185,7 @@ class LookupTests(unittest.TestCase):
         self.assertEqual(len(clean_idx.df), 1)
         self.assertEqual(clean_idx.lookup_bayt(test_df.iloc[0]["shatr_1"], test_df.iloc[0]["shatr_2"]), [])
 
-    def test_tafeelah_exact_and_near_miss_with_word_spans(self):
+    def test_tafeelah_exact_near_miss_and_multi_tafeelah_broken(self):
         self.assertEqual(self.pipe.tindex.n_inconsistent, 0)
         taweel_seq = "11010110101011010110110"
         exact = classify_shatr(taweel_seq, self.pipe.tindex)
@@ -176,20 +193,47 @@ class LookupTests(unittest.TestCase):
         self.assertEqual(exact["meter_ids"], [1])
 
         # Flip one bit inside the 2nd foot (index 7: 0 -> 1)
-        broken_seq = taweel_seq[:7] + "1" + taweel_seq[8:]
+        broken_one = taweel_seq[:7] + "1" + taweel_seq[8:]
         word_bits = [
             ("أفاطم", "11010"),
             ("مهلا", "1101010"),
             ("بعض", "11010"),
             ("التدلل", "110110"),
         ]
-        near = classify_shatr(broken_seq, self.pipe.tindex, word_bits=word_bits)
+        near = classify_shatr(broken_one, self.pipe.tindex, word_bits=word_bits)
         self.assertEqual(near["status"], "near_miss")
+        self.assertTrue(near["belongs_to_meter"])
         self.assertEqual(near["meter_ids"], [1])
         self.assertEqual(near["candidates"][0]["broken_foot_index"], 1)
+        self.assertEqual(near["candidates"][0]["expected_foot_bits"], "1101010")
         self.assertEqual(near["candidates"][0]["broken_words"], ["مهلا"])
 
-    def test_merge_and_pipeline_fallback(self):
+        # Flip bits in two different feet (foot 0 at idx 0 and foot 3 at idx 22) -> multi_tafeelah broken
+        broken_two = "0" + taweel_seq[1:22] + "1"
+        multi = classify_shatr(broken_two, self.pipe.tindex)
+        self.assertEqual(multi["status"], "broken")
+        self.assertFalse(multi["belongs_to_meter"])
+        self.assertEqual(multi["break_reason"], "multi_tafeelah")
+        self.assertEqual(multi["meter_ids"], [])
+
+    def test_bayt_broken_across_both_shatrs_rejected(self):
+        taweel_seq = "11010110101011010110110"
+        broken_one = taweel_seq[:7] + "1" + taweel_seq[8:]
+        # Both shatr 1 and shatr 2 are near_miss -> 2 broken tafeelahs in the bayt -> broken / not in meter
+        res = self.pipe.analyze(
+            "شطر اول مكسور",
+            "شطر ثاني مكسور",
+            seq1=broken_one,
+            seq2=broken_one,
+            use_fuzzy=False,
+            use_lookup=False,
+        )
+        self.assertEqual(res["status"], "broken")
+        self.assertTrue(res["is_broken"])
+        self.assertFalse(res["belongs_to_meter"])
+        self.assertEqual(res["break_scope"], "multi_tafeelah")
+
+    def test_merge_and_multi_bayt_analysis(self):
         needs_seq = self.pipe.analyze("شطر مجهول اول", "شطر مجهول ثاني", use_fuzzy=False)
         self.assertEqual(needs_seq["status"], "not_in_dataset_needs_sequences")
 
@@ -204,12 +248,98 @@ class LookupTests(unittest.TestCase):
         self.assertTrue(ambiguous["need_another_bayt"])
         self.assertEqual([m["meter_id"] for m in ambiguous["meters"]], [3, 5])
 
+        # Second bayt resolves the ambiguity to Kamel (5)
+        resolved = self.pipe.analyze_poem([
+            {"shatr_1": "أ", "shatr_2": "ب", "seq_1": "101011010110", "seq_2": "101011010110"},
+            {"shatr_1": "ج", "shatr_2": "د", "seq_1": "111011011101101110110", "seq_2": "111011011101101110110"},
+        ], use_fuzzy=False, use_lookup=False)
+        self.assertEqual(resolved["status"], "exact")
+        self.assertEqual(resolved["meter_ids"], [5])
+        self.assertFalse(resolved["need_another_bayt"])
+
+        # Multiple broken bayts -> broken / not belonging to any meter
+        taweel_seq = "11010110101011010110110"
+        broken_one = taweel_seq[:7] + "1" + taweel_seq[8:]
+        multi_broken_poem = self.pipe.analyze_poem([
+            {"shatr_1": "أ", "shatr_2": "ب", "seq_1": taweel_seq, "seq_2": broken_one},
+            {"shatr_1": "ج", "shatr_2": "د", "seq_1": taweel_seq, "seq_2": broken_one},
+        ], use_fuzzy=False, use_lookup=False)
+        self.assertEqual(multi_broken_poem["status"], "broken")
+        self.assertFalse(multi_broken_poem["belongs_to_meter"])
+        self.assertEqual(multi_broken_poem["break_scope"], "multi_bayt")
+
         disjoint = merge_results([
             {"status": "exact", "meter_ids": [1]},
             {"status": "exact", "meter_ids": [5]},
         ])
         self.assertEqual(disjoint["status"], "broken")
-        self.assertEqual(disjoint["meter_ids"], [])
+        self.assertEqual(disjoint["break_scope"], "meter_mismatch")
+
+    def test_llm_fallback_and_mocked_gemini(self):
+        # 1) Found in dataset -> fallback & tts_schema
+        found = self.pipe.analyze_with_llm(
+            "افاطم مهلا بعض هذا التدلل",
+            "وان كنت قد ازمعت صرمي فاجملي",
+            use_fuzzy=False,
+            use_llm=False,
+        )
+        self.assertEqual(found["llm"]["case"], "valid_in_dataset")
+        self.assertEqual(found["llm"]["poet_name"], "امرؤ القيس")
+        self.assertEqual(found["llm"]["tts_schema"]["poem_meter"], 1)
+        self.assertFalse(found["llm"]["tts_schema"]["is_broken"])
+
+        # 2) Single-tafeelah break -> mocked Gemini with 429 fallback
+        taweel_seq = "11010110101011010110110"
+        broken_one = taweel_seq[:7] + "1" + taweel_seq[8:]
+        single_break = self.pipe.analyze(
+            "أفاطم مهلا بعض هذا التدلل",
+            "وإن كنت قد أزمعت صرمي فأجملي",
+            seq1=broken_one,
+            seq2=taweel_seq,
+            word_bits1=[("أفاطم", "11010"), ("مهلا", "1101010"), ("بعض", "11010"), ("التدلل", "110110")],
+            use_fuzzy=False,
+            use_lookup=False,
+        )
+
+        calls = []
+
+        class _RateLimitErr(Exception):
+            status_code = 429
+
+        def fake_generate_content(**kwargs):
+            calls.append(kwargs["model"])
+            if len(calls) == 1:
+                raise _RateLimitErr("429")
+            payload = {
+                "case": "broken_single_tafeelah",
+                "is_broken": True,
+                "belongs_to_meter": True,
+                "meter_ar": "الطويل",
+                "broken_word": "مهلا",
+                "expected_tafeelah": "مَفَاعِيلُنْ",
+                "suggested_words": ["رويداً", "تمهّلْ", "قليلاً"],
+                "reply_ar": "البيت مكسور في تفعيلة واحدة على بحر الطويل، الكلمة المكسورة هي مهلا.",
+            }
+            return types.SimpleNamespace(text=json.dumps(payload, ensure_ascii=False))
+
+        fake_client = types.SimpleNamespace(
+            models=types.SimpleNamespace(generate_content=fake_generate_content)
+        )
+        llm_out = analyze_with_llm(single_break, client=fake_client, use_llm=True)
+        self.assertEqual(len(calls), 2)
+        self.assertEqual(llm_out["case"], "broken_single_tafeelah")
+        self.assertEqual(llm_out["broken_word"], "مهلا")
+        self.assertEqual(llm_out["suggested_words"], ["رويداً", "تمهّلْ", "قليلاً"])
+        self.assertTrue(llm_out["tts_schema"]["is_broken"])
+        self.assertEqual(llm_out["tts_schema"]["poem_meter"], 1)
+
+        # 3) Multi-tafeelah broken -> grounded invariant enforces broken_not_in_any_meter
+        broken_two = "0" + taweel_seq[1:22] + "1"
+        multi_break = self.pipe.analyze("شطر 1", "شطر 2", seq1=broken_two, seq2=taweel_seq, use_lookup=False)
+        fallback_multi = analyze_with_llm(multi_break, use_llm=False)
+        self.assertEqual(fallback_multi["case"], "broken_not_in_any_meter")
+        self.assertFalse(fallback_multi["belongs_to_meter"])
+        self.assertIsNone(fallback_multi["tts_schema"]["poem_meter"])
 
     def test_local_parquet_loader(self):
         with tempfile.TemporaryDirectory() as tmp:

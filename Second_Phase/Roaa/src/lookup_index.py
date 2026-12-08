@@ -77,13 +77,18 @@ class LookupIndex:
 
     def lookup_bayt(self, shatr1: str, shatr2: str) -> list[dict]:
         """Exact normalized match on both shatrs."""
-        key = normalize_ar(shatr1) + " " + normalize_ar(shatr2)
+        n1, n2 = normalize_ar(shatr1), normalize_ar(shatr2)
+        if not n1 or not n2 or self.n == 0:
+            return []
+        key = n1 + " " + n2
         rows = [r for r in _find(self._h_bayt, self._o_bayt, _h1(key)) if self.keys.iloc[r] == key]
         return [self.info(r) for r in rows[:5]]
 
     def lookup_shatr(self, shatr: str) -> list[dict]:
         """Exact normalized match on a single shatr."""
         q = normalize_ar(shatr)
+        if not q or self.n == 0:
+            return []
         pos = [p for p in _find(self._h_shatr, self._o_shatr, _h1(q)) if self.shatr_all.iloc[p] == q]
         return [self.info(p % self.n) for p in pos[:5]]
 
@@ -95,10 +100,10 @@ class LookupIndex:
             print("rapidfuzz not installed -> fuzzy lookup skipped (pip install rapidfuzz)")
             return None
 
-        if self.n == 0:
+        q = normalize_ar(shatr)
+        if not q or self.n == 0:
             return None
 
-        q = normalize_ar(shatr)
         if self._lens is None:
             self._lens = self.shatr_all.str.len().to_numpy()
 
