@@ -18,12 +18,24 @@ import sys
 from collections import Counter
 
 # ---------------------------------------------------------------- settings
-GROUNDING_DIR = r"/Phase 2/rules"
-PARQUET_PATH = r"D:\NLP Project\Ashaar_lookup.parquet"
+_HERE = os.path.dirname(os.path.abspath(__file__))
+_ASR_DIR = os.path.dirname(_HERE)
+_REPO_ROOT = os.path.dirname(os.path.dirname(_ASR_DIR))
+_REPO_PARQUET = os.path.join(_REPO_ROOT, "Final_Data", "Ashaar_lookup.parquet")
+
+GROUNDING_DIR = _ASR_DIR if os.path.exists(os.path.join(_ASR_DIR, "Grounding.py")) else _HERE
+PARQUET_PATH = (
+    os.environ.get("BAHR_LOOKUP_PARQUET")
+    or (_REPO_PARQUET if os.path.exists(_REPO_PARQUET) else r"D:\NLP Project\Ashaar_lookup.parquet")
+)
 TEXT_COLUMN = "shatr_1"
-ML_OUTPUT_PATH = r"D:\NLP Project\ml_rows.parquet"   # where `build` writes the rows for the ML model
+ML_OUTPUT_PATH = os.path.join(_HERE, "test_results", "ml_rows.parquet")   # where `build` writes the rows for the ML model
 # learned-word table written by learn_words.py (sits next to this file, so it travels with the repo)
-LEARNED_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "learned_words.json")
+LEARNED_PATH = os.path.join(_HERE, "learned_words.json")
+
+for _p in (_HERE, GROUNDING_DIR):
+    if _p not in sys.path:
+        sys.path.append(_p)
 
 from Grounding import clean_text, strip_diacritics, STD_DIAC_SET
 
@@ -50,6 +62,19 @@ SUN_LETTERS = {
 FATHA, KASRA, SUKUN = "\u064E", "\u0650", "\u0652"
 ALIF, LAM, WAW, ALEF_MAQSURA = "\u0627", "\u0644", "\u0648", "\u0649"  # ا ل و ى
 YEH, BEH = "\u064A", "\u0628"  # ي ب
+TA_MARBUTA = "\u0629"  # ة
+HAMZA_BELOW = "\u0625"  # إ
+ALIF_MADDA = "\u0622"  # آ
+BEFORE_TA_SKIP = {ALIF, WAW, YEH, ALIF_MADDA, ALEF_MAQSURA}
+HAMZA_PREFIX_ONE = {"\u0648", "\u0641", "\u0628", "\u0643", "\u0644"}  # و ف ب ك ل
+HAMZA_PREFIX_TWO = {"\u0648\u0628", "\u0641\u0628", "\u0648\u0643", "\u0641\u0643", "\u0648\u0644", "\u0641\u0644"}
+WASL_STEMS = (
+    "\u0627\u0633\u062A",  # است
+    "\u0627\u0628\u0646",  # ابن
+    "\u0627\u0633\u0645",  # اسم
+    "\u0627\u0645\u0631",  # امر (امرؤ/امرأة)
+    "\u0627\u062B\u0646",  # اثن (اثنان/اثنتان)
+)
 
 # In fixed words, claim "this final alif / ya / alif maqsura takes no mark"?
 # The data sometimes writes a mark there (لاَ ، فِيْ ، إذاً), so by default we leave it to the model.
@@ -92,7 +117,6 @@ _FIXED_SOURCE = [
     "\u0639\u064E\u0644\u064E\u0649",  # عَلَى
     "\u0625\u0650\u0644\u064E\u0649",  # إِلَى
     "\u0625\u0650\u0644\u064E\u0651\u0627",  # إِلَّا
-    "\u0644\u064E\u0645\u0652",  # لَمْ
     "\u0644\u064E\u0646\u0652",  # لَنْ
     "\u0642\u064E\u062F\u061F",  # قَد؟
     "\u0647\u064E\u0644\u0652",  # هَلْ
@@ -127,12 +151,18 @@ _FIXED_SOURCE = [
     "\u0627\u0644\u064E\u0651\u0630\u0650\u064A\u0646\u064E",  # الَّذِينَ
     "\u0627\u0644\u064E\u0651\u0630\u0650\u0649",  # الَّذِى
     "\u0627\u0644\u064E\u0651\u062A\u0650\u0649",  # الَّتِى
+    "\u0633\u064E\u0648\u0652\u0641\u064E",  # سَوْفَ
+    "\u0644\u064E\u064A\u0652\u0633\u064E",  # لَيْسَ
+    "\u062D\u064E\u064A\u0652\u062B\u064F",  # حَيْثُ
+    "\u0645\u064F\u0646\u0652\u0630\u064F",  # مُنْذُ
+    "\u0628\u064E\u0644\u064E\u0649",  # بَلَى
+    "\u0625\u0650\u0644\u064E\u064A\u0652\u0643\u061F",  # إِلَيْك؟
+    "\u0639\u064E\u0644\u064E\u064A\u0652\u0643\u061F",  # عَلَيْك؟
+    "\u0639\u064E\u0646\u0652\u0647\u064F\u0645\u0652",  # عَنْهُمْ
     "\u0648\u064E\u0644\u064E\u0627",  # وَلَا
     "\u0641\u064E\u0644\u064E\u0627",  # فَلَا
     "\u0648\u064E\u0645\u064E\u0627",  # وَمَا
     "\u0641\u064E\u0645\u064E\u0627",  # فَمَا
-    "\u0648\u064E\u0644\u064E\u0645\u0652",  # وَلَمْ
-    "\u0641\u064E\u0644\u064E\u0645\u0652",  # فَلَمْ
     "\u0648\u064E\u0644\u064E\u0646\u0652",  # وَلَنْ
     "\u0641\u064E\u0644\u064E\u0646\u0652",  # فَلَنْ
     "\u0648\u064E\u0642\u064E\u062F\u061F",  # وَقَد؟
@@ -147,6 +177,30 @@ _FIXED_SOURCE = [
     "\u0641\u064E\u0625\u0650\u0630\u064E\u0627",  # فَإِذَا
     "\u0648\u064E\u0644\u064E\u0643\u0650\u0646\u061F",  # وَلَكِن؟
     "\u0648\u064E\u0639\u064E\u0646\u061F",  # وَعَن؟
+    "\u0648\u064E\u0647\u064E\u0630\u064E\u0627",  # وَهَذَا
+    "\u0641\u064E\u0647\u064E\u0630\u064E\u0627",  # فَهَذَا
+    "\u0648\u064E\u0630\u064E\u0644\u0650\u0643\u064E",  # وَذَلِكَ
+    "\u0641\u064E\u0630\u064E\u0644\u0650\u0643\u064E",  # فَذَلِكَ
+    "\u0648\u064E\u0623\u064E\u0646\u064E\u0627",  # وَأَنَا
+    "\u0648\u064E\u0646\u064E\u062D\u0652\u0646\u064F",  # وَنَحْنُ
+    "\u0648\u064E\u0643\u064E\u064A\u0652\u0641\u064E",  # وَكَيْفَ
+    "\u0641\u064E\u0643\u064E\u064A\u0652\u0641\u064E",  # فَكَيْفَ
+    "\u0648\u064E\u0644\u064E\u064A\u0652\u062A\u064E",  # وَلَيْتَ
+    "\u0641\u064E\u0644\u064E\u064A\u0652\u062A\u064E",  # فَلَيْتَ
+    "\u0648\u064E\u062D\u064E\u062A\u064E\u0651\u0649",  # وَحَتَّى
+    "\u0641\u064E\u062D\u064E\u062A\u064E\u0651\u0649",  # فَحَتَّى
+    "\u0648\u064E\u0625\u0650\u0630\u061F",  # وَإِذ؟
+    "\u0641\u064E\u0625\u0650\u0630\u061F",  # فَإِذ؟
+    "\u0648\u064E\u0623\u064E\u064A\u0652\u0646\u064E",  # وَأَيْنَ
+    "\u0648\u064E\u0645\u064E\u062A\u064E\u0649",  # وَمَتَى
+    "\u0648\u064E\u0625\u0650\u0646\u064E\u0651\u0645\u064E\u0627",  # وَإِنَّمَا
+    "\u0641\u064E\u0625\u0650\u0646\u064E\u0651\u0645\u064E\u0627",  # فَإِنَّمَا
+    "\u0648\u064E\u0644\u064E\u0639\u064E\u0644\u064E\u0651",  # وَلَعَلَّ
+    "\u0641\u064E\u0644\u064E\u0639\u064E\u0644\u064E\u0651",  # فَلَعَلَّ
+    "\u0648\u064E\u0644\u064E\u064A\u0652\u0633\u064E",  # وَلَيْسَ
+    "\u0641\u064E\u0644\u064E\u064A\u0652\u0633\u064E",  # فَلَيْسَ
+    "\u0648\u064E\u0633\u064E\u0648\u0652\u0641\u064E",  # وَسَوْفَ
+    "\u0641\u064E\u0633\u064E\u0648\u0652\u0641\u064E",  # فَسَوْفَ
 ]
 
 
@@ -212,7 +266,43 @@ PREFIXED_NOT_ARTICLE = {
     "\u0648\u0627\u0644\u062F\u062A\u0647\u0627",  # والدتها
     "\u0648\u0627\u0644\u062F\u0627\u0647",  # والداه
     "\u0648\u0627\u0644\u062F\u0627\u064A",  # والداي
+    "\u0648\u0627\u0644\u063A",  # والغ
+    "\u0648\u0627\u0644\u063A\u0629",  # والغة
+    "\u0648\u0627\u0644\u0647",  # واله
+    "\u0628\u0627\u0644\u063A\u0648\u0646",  # بالغون
+    "\u0628\u0627\u0644\u063A\u064A\u0646",  # بالغين
+    "\u0628\u0627\u0644\u063A\u0627\u062A",  # بالغات
 }
+# Form VIII (افتعل) stems with prefixed و/ف/ب/ك where الت is NOT الـ + ت
+for _stem in (
+    "\u0627\u0644\u062A\u0641\u062A",      # التفت
+    "\u0627\u0644\u062A\u0641\u062A\u062A",  # التفتت
+    "\u0627\u0644\u062A\u0641\u062A\u0648\u0627",  # التفتوا
+    "\u0627\u0644\u062A\u0642\u0649",      # التقى
+    "\u0627\u0644\u062A\u0642\u062A",      # التقت
+    "\u0627\u0644\u062A\u0642\u064A\u0627",  # التقيا
+    "\u0627\u0644\u062A\u0642\u0648\u0627",  # التقوا
+    "\u0627\u0644\u062A\u0647\u0628",      # التهب
+    "\u0627\u0644\u062A\u0647\u0628\u062A",  # التهبت
+    "\u0627\u0644\u062A\u062D\u0645",      # التحم
+    "\u0627\u0644\u062A\u062D\u0645\u062A",  # التحمت
+    "\u0627\u0644\u062A\u062D\u0641",      # التحف
+    "\u0627\u0644\u062A\u0645\u0633",      # التمس
+    "\u0627\u0644\u062A\u0645\u0633\u062A",  # التمست
+    "\u0627\u0644\u062A\u0632\u0645",      # التزم
+    "\u0627\u0644\u062A\u0632\u0645\u062A",  # التزمت
+    "\u0627\u0644\u062A\u062C\u0623",      # التجأ
+    "\u0627\u0644\u062A\u062C\u0623\u062A",  # التجأت
+    "\u0627\u0644\u062A\u0623\u0645",      # التأم
+    "\u0627\u0644\u062A\u0628\u0633",      # التبس
+    "\u0627\u0644\u062A\u0628\u0633\u062A",  # التبست
+    "\u0627\u0644\u062A\u0635\u0642",      # التصق
+    "\u0627\u0644\u062A\u0642\u0637",      # التقط
+    "\u0627\u0644\u062A\u0648\u0649",      # التوى
+    "\u0627\u0644\u062A\u0648\u062A",      # التوت
+):
+    for _px in ARTICLE_PREFIX_MARK:
+        PREFIXED_NOT_ARTICLE.add(_px + _stem)
 
 # two prefix letters before the article: وَ/فَ + بِ + ال  (e.g. وَبِالْهَجْرِ)
 CONJ_LETTERS = {"\u0648", "\u0641"}          # و ف
@@ -404,14 +494,33 @@ def _decide_word(word):
     """
 
     # A word-FINAL alif is left to the model: the data puts tanwin fath on it (يوماً).
+    # Also skip initial wasl-alif stems after prefixes (لابن، وباسم، واستمع، فاستغفر...).
     for i in range(1, n - 1):
         if word[i] == ALIF and word[i - 1] not in (WAW, ALIF):
-            if i == 1 and word[0] in (BEH, LAM):   # لابن = لِابْن: this alif is not a long vowel
+            if i == 1 and word[0] in HAMZA_PREFIX_ONE and (
+                word[0] in (BEH, LAM) or word[1:].startswith(WASL_STEMS)
+            ):
+                continue
+            if i == 2 and word[:2] in HAMZA_PREFIX_TWO and word[2:].startswith(WASL_STEMS):
                 continue
             put(i, "", "done", "alif_long")
             put(i - 1, FATHA, "partial", "fatha_before_alif")
 
     # (word-final alif maqsura is also left to the model: tanwin can sit on it, e.g. فتىً)
+
+    # R3b: letter before taa marbuta (ة) takes fatha unless preceded by a long vowel (ا/و/ي/آ/ى).
+    for i in range(1, n):
+        if word[i] == TA_MARBUTA and word[i - 1] not in BEFORE_TA_SKIP:
+            put(i - 1, FATHA, "partial", "fatha_before_ta_marbuta")
+
+    # R3c: explicit hamza below alif (إ) at word start or after standard prefixes takes kasra.
+    for i, ch in enumerate(word):
+        if ch == HAMZA_BELOW and (
+            i == 0
+            or (i == 1 and word[0] in HAMZA_PREFIX_ONE)
+            or (i == 2 and word[:2] in HAMZA_PREFIX_TWO)
+        ):
+            put(i, KASRA, "done", "hamza_kasra")
 
     # R4: letters that always carry the same mark in this word in the training data.
     """

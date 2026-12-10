@@ -7,15 +7,34 @@ ASR.py -- transcribe a recording of verses and split it into shatrs at the pause
 2) say each shatr, then stay silent 2-3 seconds before the next one
 """
 import difflib # lib for text comparison
+import os
 import sys
 import time
+
 # ---------------------------------------------------------------- settings
-AUDIO_PATH = r"D:\NLP Project\test_audio\verse01.m4a"
+_HERE = os.path.dirname(os.path.abspath(__file__))
+_ASR_DIR = os.path.dirname(_HERE)
+_DEFAULT_TEST_AUDIO = os.path.join(_HERE, "test_audio", "verse01.m4a")
+AUDIO_PATH = _DEFAULT_TEST_AUDIO if os.path.exists(_DEFAULT_TEST_AUDIO) else r"D:\NLP Project\test_audio\verse01.m4a"
 MODEL_SIZE = "large-v3"        # tiny / base / small / medium / large-v3
-DEVICE = "cpu"                 # Tells faster-whisper which hardware to run the model on
-COMPUTE_TYPE = "int8"          # CPUs process int8 math much faster than float32
+
+
+def _default_device_and_compute():
+    try:
+        import ctranslate2
+        if ctranslate2.get_cuda_device_count() > 0:
+            return "cuda", "float16"
+    except Exception:
+        pass
+    return "cpu", "int8"
+
+
+DEVICE, COMPUTE_TYPE = _default_device_and_compute()
 PAUSE_SECONDS = 1.5            # a silence this long between two words ends a shatr
-GROUNDING_DIR = r"/Phase 2/Salah"
+GROUNDING_DIR = _ASR_DIR if os.path.exists(os.path.join(_ASR_DIR, "Grounding.py")) else _HERE
+for _p in (_HERE, GROUNDING_DIR):
+    if _p not in sys.path:
+        sys.path.append(_p)
 REFERENCE = [
     "تركت خدود الغانيات وفوقها",
     "دموع تذيب الحسن في الأعين النجل",

@@ -14,6 +14,7 @@ Output: dict(found, decision, score, second_score, n_matches, meters, meter_uniq
 Both thresholds are first guesses. fuzzy_test.py prints the real scores so you can tune them.
 """
 
+import os
 import sys
 import time
 import numpy as np
@@ -21,8 +22,20 @@ import pandas as pd
 from rapidfuzz import fuzz, process
 
 # ---------------------------------------------------------------- settings
-GROUNDING_DIR = r"D:\NLP Project\Bahr_Meter\Phase 2\rules"
-PARQUET_PATH = r"D:\NLP Project\Ashaar_lookup.parquet"
+_HERE = os.path.dirname(os.path.abspath(__file__))
+_ASR_DIR = os.path.dirname(_HERE)
+_REPO_ROOT = os.path.dirname(os.path.dirname(_ASR_DIR))
+_REPO_PARQUET = os.path.join(_REPO_ROOT, "Final_Data", "Ashaar_lookup.parquet")
+_LEGACY_PARQUET = r"D:\NLP Project\Ashaar_lookup.parquet"
+
+GROUNDING_DIR = _ASR_DIR if os.path.exists(os.path.join(_ASR_DIR, "Grounding.py")) else _HERE
+PARQUET_PATH = (
+    os.environ.get("BAHR_LOOKUP_PARQUET")
+    or (_REPO_PARQUET if os.path.exists(_REPO_PARQUET) else _LEGACY_PARQUET)
+)
+for _p in (_HERE, GROUNDING_DIR):
+    if _p not in sys.path:
+        sys.path.append(_p)
 ACCEPT_SCORE = 75    # If the best match scores >= 75, decision is "confident" and found is True
 """
 The pipeline trusts the match as a real hit—it returns meters and meter_unique, 

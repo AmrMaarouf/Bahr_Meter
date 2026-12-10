@@ -1,15 +1,34 @@
 """
-cleanup.py -- fix what a reciter's stutter / false start does to the ASR text.
+cleanup.py -- fix what a reciter's stutter / false start / phonetic ASR slip does to the ASR text.
 
     pip install rapidfuzz                  (the LLM call uses only the standard library)
 """
+import difflib
 import json
 import os
 import re
+import sys
 import urllib.error
 import urllib.request
+from pathlib import Path
 
-from rapidfuzz import fuzz
+_HERE = os.path.dirname(os.path.abspath(__file__))
+_ASR_DIR = os.path.dirname(_HERE)
+for _p in (_HERE, _ASR_DIR):
+    if _p not in sys.path:
+        sys.path.append(_p)
+
+try:
+    from rapidfuzz import fuzz
+except ImportError:  # pragma: no cover - stdlib fallback if rapidfuzz is absent
+    class _FallbackFuzz:
+        @staticmethod
+        def ratio(a, b):
+            if not a and not b:
+                return 100.0
+            return 100.0 * difflib.SequenceMatcher(None, a, b).ratio()
+
+    fuzz = _FallbackFuzz()
 
 from Grounding import normalize_for_lookup, strip_diacritics
 
@@ -71,6 +90,32 @@ The LLM may delete at most 2 words from a single shatr.
 If it tries to delete 3 or more words, 
 llm_cleanup rejects the edit for that shatr and keeps the original ASR text.
 """
+
+LLM_MAX_REPLACEMENTS = 2
+"""
+The LLM may replace at most 2 phonetically close ASR-corrupted words per shatr
+(e.g. كسورة -> قسورة). Any distant/unrelated word change is rejected.
+"""
+
+PHONETIC_MIN_RATIO = 80
+"""Minimum similarity (0-100) between phonetic skeletons for len >= 4 replacements."""
+
+RAW_MIN_RATIO = 55
+"""Minimum normalize_for_lookup character similarity (0-100) for a replacement."""
+
+# Fold common Arabic Whisper ASR consonant / hamza-seat confusions into one skeleton.
+_PHONETIC_TRANS = str.maketrans({
+    "\u0642": "\u0643",  # ق -> ك (قسورة / كسورة)
+    "\u0637": "\u062A",  # ط -> ت
+    "\u0635": "\u0633",  # ص -> س
+    "\u062B": "\u0633",  # ث -> س
+    "\u0630": "\u0632",  # ذ -> ز
+    "\u0636": "\u0632",  # ض -> ز
+    "\u0638": "\u0632",  # ظ -> ز
+    "\u062D": "\u0647",  # ح -> ه
+    "\u0626": "\u064A",  # ئ -> ي
+    "\u0624": "\u0648",  # ؤ -> و
+})
 
 # ---------------------------------------------------------------- 1) rules
 def _kind(a, b, similarity, min_fragment):
@@ -185,44 +230,77 @@ def resolve_repeats(shatrs, lookup):
                for i, j in sorted(dropped)]
     return build(dropped), removed, {**info, "decision": "collapsed"}
 
-# ---------------------------------------------------------------- 2) LLM (deletion only)
+# ---------------------------------------------------------------- 2) LLM (stutter deletion + phonetic-only ASR correction)
 SYSTEM = (
-    "You clean up speech-recognition text of Classical Arabic poetry (al-Fusha) recited by a person who may "
-    "stutter, hesitate, or correct themselves. You get a JSON list of shatrs (half verses). Your job has two parts:\n"
-    "1) DELETE words that the speaker abandoned:\n"
-    "- a word that is repeated right away (a stutter);\n"
-    "- a false start: a fragment that the next word completes;\n"
-    "- a wrong word that the speaker immediately replaced with the word they meant.\n"
-    "Delete a repetition only when it looks like a stutter; keep one that looks deliberate in the poetry "
-    "(for example a repeated call).\n"
-    "2) CHECK each remaining word to make sure it is valid Classical Arabic (al-Fusha). If a word is not valid "
-    "al-Fusha (for example a dialect word, non-Arabic word, or garbled ASR spelling), replace ONLY that word "
-    "with the closest valid al-Fusha word that fits the sound and context.\n"
-    "Rules:" 
-    "do not delete a word at the end of Shatr 1 if it is grammatically part of Shatr 2 or if both words are distinct valid words in the verse (only delete clear stutters or true abandoned self-corrections).\n"
-    "never add extra words, never reorder words, never complete a shatr, never replace the verse with a "
-    "poem you know, never add diacritics, and never change a word that is already valid al-Fusha. If you are "
-    "not sure, keep the word as given. "
-    'Answer with JSON only, no other text: {"shatrs": ["...", "..."]} with the same number of items.'
+    "You clean up speech-recognition (Whisper ASR) text of Classical Arabic poetry (al-Fusha) recited aloud. "
+    "You receive a JSON list of shatrs (half verses). Make ONLY strictly justified repairs in two cases:\n"
+    "1) DELETE abandoned speech ONLY:\n"
+    "- an immediate stuttered repetition;\n"
+    "- an incomplete false-start fragment immediately followed by the intended word;\n"
+    "- a broken self-correction the speaker immediately replaced.\n"
+    "Keep deliberate poetic repetitions and valid distinct words (never drop the last word of Shatr 1 if it flows into Shatr 2).\n"
+    "2) FIX phonetically similar ASR letter mistakes ONLY:\n"
+    "- ASR often confuses close Arabic sounds: (ق/ك), (ط/ت), (ص/س), (ث/س), (ض/ظ/ذ/ز), (ح/ه), and hamza forms (أ/إ/آ/ا, ئ/ي, ؤ/و).\n"
+    "- Replace a word ONLY IF it is clearly garbled, non-Fusha, or makes no sense in the verse AND a single phonetically very close Classical Arabic word restores the real meaning (example: كسورة -> قسورة in وليث قسورة).\n"
+    "STRICT PROHIBITIONS:\n"
+    "- NEVER change, simplify, or modernize valid Classical or rare/archaic Arabic words (such as حيدرة، ضرغام، آجام) just because they are uncommon.\n"
+    "- NEVER add words, NEVER complete a verse from memory, NEVER paraphrase, NEVER reorder words, and NEVER add diacritics.\n"
+    "- If uncertain whether a word is an ASR error or intentional rare Fusha, keep the original word untouched.\n"
+    'Respond with valid JSON ONLY: {"shatrs": ["...", "..."]} matching the exact number of input items.'
 )
-
-
 
 PROVIDERS = {       # both speak the OpenAI "chat/completions" format, so one function serves both
     "groq":   {"url": "https://api.groq.com/openai/v1", "key_env": "GROQ_API_KEY"},
     "gemini": {"url": "https://generativelanguage.googleapis.com/v1beta/openai", "key_env": "GEMINI_API_KEY"},
 }
-DEFAULT_MODELS = {"groq": "openai/gpt-oss-120b"}        # the model tested; models get retired, check list_models()
-LLM_PROVIDER = os.environ.get("LLM_PROVIDER", "groq")
+DEFAULT_MODELS = {
+    "groq": "openai/gpt-oss-120b",
+    "gemini": "gemini-3.5-flash-lite",
+}
+
+
+def _env_or_dotenv(var_name):
+    val = os.environ.get(var_name, "").strip()
+    if val:
+        return val
+    roots = [Path.cwd(), *Path(_HERE).resolve().parents[:4]]
+    for root in roots:
+        env_file = root / ".env"
+        if not env_file.is_file():
+            continue
+        for raw_line in env_file.read_text(encoding="utf-8", errors="ignore").splitlines():
+            line = raw_line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            k, v = line.split("=", 1)
+            if k.strip() == var_name:
+                cleaned = v.strip().strip('"').strip("'")
+                if cleaned:
+                    return cleaned
+    return ""
+
+
+def _default_provider():
+    explicit = os.environ.get("LLM_PROVIDER", "").strip()
+    if explicit:
+        return explicit
+    if _env_or_dotenv("GROQ_API_KEY"):
+        return "groq"
+    if _env_or_dotenv("GEMINI_API_KEY"):
+        return "gemini"
+    return "groq"
+
+
+LLM_PROVIDER = _default_provider()
 LLM_MODEL = os.environ.get("LLM_MODEL", "")             # empty -> DEFAULT_MODELS[provider]
 USER_AGENT = "bahr-meter/0.1"                           # some services block the default Python agent
 
 
 def _key(provider):
     env = PROVIDERS[provider]["key_env"]
-    key = os.environ.get(env)
+    key = _env_or_dotenv(env)
     if not key:
-        raise RuntimeError(f"environment variable {env} is not set")
+        raise RuntimeError(f"environment variable {env} is not set (checked env and .env)")
     return key
 
 
@@ -278,28 +356,90 @@ def _parse(answer, n):
     return out
 
 
-def _keep_indices(old_words, new_words):
-    """Positions in old_words that new_words keeps, in order. None if new_words is NOT a subsequence of
-    old_words (the LLM changed, added or reordered a word)."""
-    keys = [strip_diacritics(w) for w in old_words]
-    kept, j = [], 0
-    for w in new_words:
-        k = strip_diacritics(w)
-        while j < len(keys) and keys[j] != k:
-            j += 1
-        if j == len(keys):
-            return None
-        kept.append(j)
-        j += 1
-    return kept
+def _phonetic_key(word):
+    return normalize_for_lookup(word).translate(_PHONETIC_TRANS)
+
+
+def is_phonetic_replacement(old_word, new_word):
+    """True only if new_word is phonetically close to old_word (Whisper consonant/hamza slip)."""
+    na = normalize_for_lookup(old_word)
+    nb = normalize_for_lookup(new_word)
+    if not na or not nb:
+        return False
+    if na == nb:
+        return True
+    pa, pb = _phonetic_key(old_word), _phonetic_key(new_word)
+    if pa == pb and fuzz.ratio(na, nb) >= 50:
+        return True
+    if min(len(na), len(nb)) <= 3:
+        return False
+    return fuzz.ratio(pa, pb) >= PHONETIC_MIN_RATIO and fuzz.ratio(na, nb) >= RAW_MIN_RATIO
+
+
+def _align_shatr(old_words, new_words):
+    """Align new_words onto old_words without insertions or reordering.
+    Allows <= LLM_MAX_DELETIONS dropped words and <= LLM_MAX_REPLACEMENTS phonetic swaps.
+    Returns dict(words, deleted, replaced) or None if rejected."""
+    m, n = len(old_words), len(new_words)
+    if n == 0 or n > m:
+        return None
+
+    old_plain = [strip_diacritics(w) for w in old_words]
+    new_plain = [strip_diacritics(w) for w in new_words]
+
+    dp = {(0, 0): (0, 0, 0, 0, ())}
+    for i in range(m + 1):
+        for j in range(n + 1):
+            state = dp.get((i, j))
+            if state is None:
+                continue
+            cost, reps_c, n_del, n_rep, ops = state
+
+            if i < m and n_del + 1 <= LLM_MAX_DELETIONS:
+                nxt = (cost + 1, reps_c, n_del + 1, n_rep, ops + (("del", old_words[i]),))
+                prev = dp.get((i + 1, j))
+                if prev is None or nxt[:4] < prev[:4]:
+                    dp[(i + 1, j)] = nxt
+
+            if i < m and j < n:
+                if old_plain[i] == new_plain[j]:
+                    nxt = (cost, reps_c, n_del, n_rep, ops + (("keep", old_words[i]),))
+                    prev = dp.get((i + 1, j + 1))
+                    if prev is None or nxt[:4] < prev[:4]:
+                        dp[(i + 1, j + 1)] = nxt
+                elif n_rep + 1 <= LLM_MAX_REPLACEMENTS and is_phonetic_replacement(old_words[i], new_words[j]):
+                    rep_w = new_plain[j] or new_words[j]
+                    nxt = (cost + 1, reps_c + 1, n_del, n_rep + 1, ops + (("rep", old_words[i], rep_w),))
+                    prev = dp.get((i + 1, j + 1))
+                    if prev is None or nxt[:4] < prev[:4]:
+                        dp[(i + 1, j + 1)] = nxt
+
+    final = dp.get((m, n))
+    if final is None:
+        return None
+
+    out_words, deleted, replaced = [], [], []
+    for op in final[4]:
+        if op[0] == "keep":
+            out_words.append(op[1])
+        elif op[0] == "rep":
+            out_words.append(op[2])
+            replaced.append((op[1], op[2]))
+        else:
+            deleted.append(op[1])
+    if not out_words:
+        return None
+    return {"words": out_words, "deleted": deleted, "replaced": replaced}
 
 
 def llm_cleanup(shatrs, call=call_llm):
-    """shatrs: list of ASR shatr strings. Returns (cleaned_shatrs, info). Deletion only.
-    A shatr keeps its ASR text if the LLM changed or added a word, deleted more than LLM_MAX_DELETIONS
-    words, or deleted everything. The output words are always the ORIGINAL ASR words.
-    info = {"used": bool, "error": str or None, "rejected": [index, ...], "deleted": [(index, [words])]}"""
-    info = {"used": False, "error": None, "rejected": [], "deleted": []}
+    """shatrs: list of ASR shatr strings. Returns (cleaned_shatrs, info).
+    Allows stutter deletions (<= LLM_MAX_DELETIONS) and phonetically close ASR word repairs
+    (<= LLM_MAX_REPLACEMENTS, guarded by is_phonetic_replacement). Rejects additions, reordering,
+    or unrelated word substitutions per shatr and keeps the original ASR words on rejection.
+    info = {"used": bool, "error": str or None, "rejected": [index, ...],
+            "deleted": [(index, [words])], "replaced": [(index, [(old_w, new_w), ...])]}"""
+    info = {"used": False, "error": None, "rejected": [], "deleted": [], "replaced": []}
     try:
         answer = call(SYSTEM, json.dumps(shatrs, ensure_ascii=False))
         proposed = _parse(answer, len(shatrs))
@@ -310,14 +450,16 @@ def llm_cleanup(shatrs, call=call_llm):
     cleaned = []
     for i, (old, new) in enumerate(zip(shatrs, proposed)):
         old_words = old.split()
-        kept = _keep_indices(old_words, new.split())
-        if kept is None or not kept or len(old_words) - len(kept) > LLM_MAX_DELETIONS:
+        aligned = _align_shatr(old_words, new.split())
+        if aligned is None:
             cleaned.append(old)
             info["rejected"].append(i)
             continue
-        cleaned.append(" ".join(old_words[j] for j in kept))
-        gone = [w for j, w in enumerate(old_words) if j not in set(kept)]
-        if gone:
+        cleaned.append(" ".join(aligned["words"]))
+        if aligned["deleted"]:
             info["used"] = True
-            info["deleted"].append((i, gone))
+            info["deleted"].append((i, aligned["deleted"]))
+        if aligned["replaced"]:
+            info["used"] = True
+            info["replaced"].append((i, aligned["replaced"]))
     return cleaned, info

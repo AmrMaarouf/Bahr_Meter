@@ -1,6 +1,15 @@
 """
 stored_verse.py -- on a lookup hit, take the verse from the dataset instead of the ASR text.
 """
+import os
+import sys
+
+_HERE = os.path.dirname(os.path.abspath(__file__))
+_ASR_DIR = os.path.dirname(_HERE)
+for _p in (_HERE, _ASR_DIR):
+    if _p not in sys.path:
+        sys.path.append(_p)
+
 from Grounding import strip_diacritics # to create the diacritic-free version of the stored shatrs.
 
 CLOSE_SECOND = 5     # if a different verse in the dataset scored within 5 points of the winning verse, we add a warning flag.
