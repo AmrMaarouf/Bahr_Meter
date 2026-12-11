@@ -318,10 +318,11 @@ def test_load_dataset_and_split_by_verse(
     else:
         assert len(dataset_df) == 25494
 
-    # Backward compatibility: explicit loading of legacy ml_rows.parquet still works.
-    legacy_df = data.load_dataset(config.ML_ROWS_PATH)
-    assert len(legacy_df) == 25494
-    assert list(legacy_df.columns) == expected_cols
+    # Backward compatibility: explicit loading of legacy ml_rows.parquet when present on disk.
+    if config.ML_ROWS_PATH.is_file():
+        legacy_df = data.load_dataset(config.ML_ROWS_PATH)
+        assert len(legacy_df) == 25494
+        assert list(legacy_df.columns) == expected_cols
 
     train_df, test_df = split_dfs
     assert len(train_df) + len(test_df) == len(dataset_df)
@@ -836,9 +837,10 @@ def test_cli_entrypoints_and_artifacts_unchanged(
     capsys: pytest.CaptureFixture[str],
 ):
     """CLI `main()` and subprocess modes run cleanly without mutating artifacts."""
+    artifact_paths = (config.DEFAULT_DATA_PATH, config.DICT_PATH, config.MODEL_PATH)
     before_hashes = {
         p.name: _sha256(p)
-        for p in (config.ML_ROWS_PATH, config.DICT_PATH, config.MODEL_PATH)
+        for p in artifact_paths
     }
 
     pipeline.main(["--text", "قفا نبك من ذكرى حبيب ومنزل"])
@@ -872,6 +874,6 @@ def test_cli_entrypoints_and_artifacts_unchanged(
 
     after_hashes = {
         p.name: _sha256(p)
-        for p in (config.ML_ROWS_PATH, config.DICT_PATH, config.MODEL_PATH)
+        for p in artifact_paths
     }
     assert before_hashes == after_hashes

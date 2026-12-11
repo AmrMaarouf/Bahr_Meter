@@ -67,6 +67,7 @@ class TafeelahIndex:
             self.bits2feet.setdefault(b, []).append(f)
 
         self.by_seq: dict[str, list[dict]] = {}
+        self.by_meter: dict[int, list[dict]] = {}
         self.n_inconsistent = 0
 
         for row in tafeelah_df.itertuples(index=False):
@@ -102,6 +103,10 @@ class TafeelahIndex:
                 lst = self.by_seq.setdefault(seq, [])
                 if not any(x["meter_id"] == v["meter_id"] and x["feet"] == v["feet"] for x in lst):
                     lst.append(v)
+                mlst = self.by_meter.setdefault(int(mid), [])
+                entry = {**v, "sequence": seq}
+                if not any(x["feet"] == entry["feet"] and x["sequence"] == seq for x in mlst):
+                    mlst.append(entry)
 
         print(
             f"tafeelah: {len(self.by_seq)} unique sequences | "
@@ -111,6 +116,15 @@ class TafeelahIndex:
     def exact(self, seq: str) -> list[dict]:
         """Return exact meter/tafeelah variants matching `seq`."""
         return self.by_seq.get(seq, [])
+
+    def feet_for_meter(self, meter_id: int) -> list[dict]:
+        """Return canonical tafeelah variants for `meter_id`, prioritizing `is_tam=1`."""
+        variants = self.by_meter.get(int(meter_id), [])
+        return sorted(variants, key=lambda x: (-int(x.get("is_tam", 0)), len(x.get("sequence", ""))))
+
+    def sequences_for_meter(self, meter_id: int) -> set[str]:
+        """Return all valid binary sequences belonging to `meter_id`."""
+        return {v["sequence"] for v in self.by_meter.get(int(meter_id), [])}
 
     def explain_near(self, u: str, cseq: str, v: dict, word_spans=None) -> Optional[dict]:
         """Pinpoint which foot (and optional word) broke when comparing `u` to candidate `cseq`."""
@@ -148,10 +162,15 @@ class TafeelahIndex:
             sug = list(self.bits2feet.get(seg, []))
             if not sug:
                 sug = [ft for ft, b in self.foot2bits.items() if edit_distance(seg, b, 1) is not None]
+            feet_list = v["feet"]
+            prev_foot = feet_list[f - 1] if f > 0 else None
+            next_foot = feet_list[f + 1] if f + 1 < len(feet_list) else None
             res.update({
                 "broken_foot_index": f,
-                "expected_foot": v["feet"][f],
+                "expected_foot": feet_list[f],
                 "expected_foot_bits": fb[f],
+                "prev_foot": prev_foot,
+                "next_foot": next_foot,
                 "user_segment_bits": seg,
                 "suggested_feet": sug,
                 "suggested_feet_with_bits": [
@@ -162,7 +181,38 @@ class TafeelahIndex:
             })
             if word_spans:
                 pos = set(edits[f])
-                res["broken_words"] = [w for w, s, e in word_spans if any(s <= p < e for p in pos)]
+                broken_words = []
+                word_details = []
+                for w, ws, we in word_spans:
+                    if not any(ws <= p < we for p in pos):
+                        continue
+                    broken_words.append(w)
+                    touched_feet = sorted({
+                        ff for ui, cj, ff in assigned
+                        if ui is not None and ws <= ui < we
+                    })
+                    req_bits = "".join(
+                        cseq[cj]
+                        for ui, cj, ff in assigned
+                        if cj is not None and (
+                            (ui is not None and ws <= ui < we)
+                            or (ui is None and ff == f and any(ws <= p < we for p in edits[f]))
+                        )
+                    )
+                    spans_prev = any(ff < f for ff in touched_feet)
+                    spans_next = any(ff > f for ff in touched_feet)
+                    word_details.append({
+                        "word": w,
+                        "user_bits": u[ws:we],
+                        "required_word_bits": req_bits,
+                        "touched_feet": [ff + 1 for ff in touched_feet],
+                        "spans_prev_foot": spans_prev,
+                        "spans_next_foot": spans_next,
+                        "spills_across_feet": spans_prev or spans_next,
+                    })
+                res["broken_words"] = broken_words
+                res["broken_word_details"] = word_details
+                res["spills_across_feet"] = any(d["spills_across_feet"] for d in word_details)
         return res
 
 

@@ -114,6 +114,10 @@ def fill_implicit(cl, last_word):
         prev_marks, (ch, marks) = cl[i - 1][1], cl[i]
         if ch == "ى" and KASRA in prev_marks:
             cl[i][0] = "ي"                                       # 1
+        if ch == "ا" and FATHA in marks:
+            if not any(m in VOWELS or m in TANWEEN for m in prev_marks):
+                cl[i - 1][1] += FATHA                            # misplaced fatha on alef (لاَ -> لَا)
+            cl[i][1] = marks.replace(FATHA, "")
         if cl[i][0] in "وي" and marks == MADD[cl[i][0]] and MADD[cl[i][0]] in prev_marks:
             cl[i][1] = ""                                        # 2
     for i in range(len(cl) - 1, -1, -1):
@@ -402,11 +406,14 @@ def lengthen_end(words):
 
 # ---------------------------------------------------------------- 6. main entrypoint
 
+def _render_word(w: list[Sym]) -> str:
+    """Render a single expanded word symbol list back into diacritized arudi text."""
+    return "".join(s.letter + (s.vowel or (SUKUN if s.sukun else "")) for s in w)
+
+
 def render(words: list[list[Sym]]) -> str:
     """Write the symbols back as text: letter + vowel (or sukun)."""
-    return " ".join(
-        "".join(s.letter + (s.vowel or (SUKUN if s.sukun else "")) for s in w)
-        for w in words)
+    return " ".join(_render_word(w) for w in words)
 
 
 def shorten_ana(words: list[list[Sym]], stripped: list[str]) -> None:
@@ -416,26 +423,19 @@ def shorten_ana(words: list[list[Sym]], stripped: list[str]) -> None:
             w.pop()
 
 
-def to_arudi(
+def _to_arudi_word_syms(
     shatr: str | None,
     ha: bool = True,
     mim: bool = True,
     end: bool = True,
     ana: bool = False,
-) -> str:
-    """Return the arudi writing of a fully diacritized shatr.
-
-    ha:  lengthen the pronoun ha inside the shatr.
-    mim: lengthen the plural mim (with a damma) inside the shatr.
-    end: lengthen the final vowel of the shatr.
-    ana: drop the final alef of أنا inside the shatr (أَنَا -> أَنَ).
-    All are switches so we can test them against the meter later.
-    """
+) -> tuple[list[str], list[list[Sym]]]:
+    """Compute raw surface words paired with their transformed arudi Sym lists."""
     if not shatr:
-        return ""
+        return [], []
     raw = clean(shatr).split()
     if not raw:
-        return ""
+        return [], []
     words = [expand_word(w, last=(i == len(raw) - 1)) for i, w in enumerate(raw)]
     stripped = [TASHKEEL.sub("", w) for w in raw]
     article = is_article_start(words[0])            # check before the lam can be dropped
@@ -454,4 +454,35 @@ def to_arudi(
             connect_wasl(words[i - 1], w, stripped[i - 1])
     if end:
         lengthen_end(words)
-    return render(words)
+    return [TASHKEEL.sub("", w) for w in raw], words
+
+
+def to_arudi(
+    shatr: str | None,
+    ha: bool = True,
+    mim: bool = True,
+    end: bool = True,
+    ana: bool = False,
+) -> str:
+    """Return the arudi writing of a fully diacritized shatr.
+
+    ha:  lengthen the pronoun ha inside the shatr.
+    mim: lengthen the plural mim (with a damma) inside the shatr.
+    end: lengthen the final vowel of the shatr.
+    ana: drop the final alef of أنا inside the shatr (أَنَا -> أَنَ).
+    All are switches so we can test them against the meter later.
+    """
+    _, words = _to_arudi_word_syms(shatr, ha=ha, mim=mim, end=end, ana=ana)
+    return render(words) if words else ""
+
+
+def to_arudi_words(
+    shatr: str | None,
+    ha: bool = True,
+    mim: bool = True,
+    end: bool = True,
+    ana: bool = False,
+) -> list[tuple[str, str]]:
+    """Return `(plain_word, arudi_word)` pairs preserving exact word alignment."""
+    plain_words, words = _to_arudi_word_syms(shatr, ha=ha, mim=mim, end=end, ana=ana)
+    return [(pw, _render_word(w)) for pw, w in zip(plain_words, words)]

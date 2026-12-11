@@ -9,6 +9,7 @@ Gemini LLM Arabic explanation & word-replacement stage -> TTS-ready JSON.
 import argparse
 import json
 import os
+import sys
 from pathlib import Path
 from typing import Optional
 
@@ -113,6 +114,110 @@ def merge_results(results: list[dict], max_broken_tafeelahs: int = 1) -> dict:
     }
 
 
+def _try_shatr_to_sequence(shatr: str) -> Optional[str]:
+    """Compute binary 0/1 scansion via pure-Python Layla arudi/sequence when available."""
+    if not shatr or not str(shatr).strip():
+        return None
+    repo_root = Path(__file__).resolve().parents[3]
+    if str(repo_root) not in sys.path:
+        sys.path.insert(0, str(repo_root))
+    try:
+        from Second_Phase.Layla.sequence import shatr_to_sequence
+
+        seq = shatr_to_sequence(shatr)
+        return seq or None
+    except Exception:
+        return None
+
+
+def _extract_dataset_tafeelah(
+    tindex: TafeelahIndex,
+    meter_id: int,
+    match_row: dict,
+    seq1: Optional[str] = None,
+    seq2: Optional[str] = None,
+) -> dict:
+    """Resolve the matching tafeelah pattern from Ashaar_tafeelah_clean for a dataset hit."""
+    s1 = seq1 or _try_shatr_to_sequence(match_row.get("shatr_1", ""))
+    s2 = seq2 or _try_shatr_to_sequence(match_row.get("shatr_2", ""))
+
+    def _exact_feet(seq: Optional[str]) -> Optional[list[str]]:
+        if not seq:
+            return None
+        for v in tindex.exact(seq):
+            if v["meter_id"] == meter_id:
+                return list(v["feet"])
+        return None
+
+    f1 = _exact_feet(s1)
+    f2 = _exact_feet(s2)
+    source = "tafeelah_dataset_exact"
+    if not f1 or not f2:
+        canon = tindex.feet_for_meter(meter_id)
+        canon_feet = list(canon[0]["feet"]) if canon else []
+        if not f1 and not f2:
+            source = "tafeelah_dataset_canonical"
+        elif not f1 or not f2:
+            source = "tafeelah_dataset_partial_exact"
+        f1 = f1 or canon_feet
+        f2 = f2 or canon_feet
+
+    return {
+        "meter_id": int(meter_id),
+        "meter_ar": tindex.meter_map.get(int(meter_id)),
+        "shatr_1_feet": f1,
+        "shatr_2_feet": f2,
+        "feet": f1 or f2,
+        "source": source,
+    }
+
+
+def _extract_scansion_tafeelah(
+    parts: list[dict],
+    shatrs_meta: list[tuple[int, str]],
+    meter_ids: list[int],
+    tindex: TafeelahIndex,
+) -> Optional[dict]:
+    """Build tafeelah summary directly from scansion matches in TafeelahIndex."""
+    if not meter_ids:
+        return None
+    by_meter = []
+    for mid in meter_ids:
+        s1_feet: list[str] = []
+        s2_feet: list[str] = []
+        for part, (shatr_idx, _) in zip(parts, shatrs_meta):
+            feet: list[str] = []
+            for v in part.get("variants", []):
+                if v["meter_id"] == mid:
+                    feet = list(v["feet"])
+                    break
+            if not feet:
+                for c in part.get("candidates", []):
+                    if c["meter_id"] == mid:
+                        feet = list(c["expected_feet"])
+                        break
+            if shatr_idx == 1 and not s1_feet:
+                s1_feet = feet
+            elif shatr_idx == 2 and not s2_feet:
+                s2_feet = feet
+        by_meter.append({
+            "meter_id": int(mid),
+            "meter_ar": tindex.meter_map.get(int(mid)),
+            "shatr_1_feet": s1_feet,
+            "shatr_2_feet": s2_feet,
+        })
+    primary = by_meter[0]
+    return {
+        "meter_id": primary["meter_id"],
+        "meter_ar": primary["meter_ar"],
+        "shatr_1_feet": primary["shatr_1_feet"],
+        "shatr_2_feet": primary["shatr_2_feet"],
+        "feet": primary["shatr_1_feet"] or primary["shatr_2_feet"],
+        "by_meter": by_meter,
+        "source": "tafeelah_dataset_exact",
+    }
+
+
 def _collect_broken_details(
     parts: list[dict],
     shatrs: list[tuple[int, str]],
@@ -138,10 +243,14 @@ def _collect_broken_details(
                 "broken_foot_index_1based": c["broken_foot_index"] + 1,
                 "expected_foot": c["expected_foot"],
                 "expected_foot_bits": c.get("expected_foot_bits"),
+                "prev_foot": c.get("prev_foot"),
+                "next_foot": c.get("next_foot"),
                 "user_segment_bits": c["user_segment_bits"],
                 "suggested_feet": c.get("suggested_feet", []),
                 "suggested_feet_with_bits": c.get("suggested_feet_with_bits", []),
                 "broken_words": c.get("broken_words", []),
+                "broken_word_details": c.get("broken_word_details", []),
+                "spills_across_feet": c.get("spills_across_feet", False),
                 "distance": c.get("distance"),
             })
     return details
@@ -173,6 +282,7 @@ def analyze_bayt(
                 "is_broken": False,
                 "belongs_to_meter": True,
                 "meter_ids": [mid],
+                "tafeelah": _extract_dataset_tafeelah(tindex, mid, hit[0], seq1=seq1, seq2=seq2),
                 "match": hit[0],
                 "alternatives": hit[1:],
             }
@@ -195,6 +305,7 @@ def analyze_bayt(
                     "is_broken": False,
                     "belongs_to_meter": True,
                     "meter_ids": [mid],
+                    "tafeelah": _extract_dataset_tafeelah(tindex, mid, hit[0], seq1=seq1, seq2=seq2),
                     "match": hit[0],
                     "alternatives": hit[1:],
                 }
@@ -217,6 +328,7 @@ def analyze_bayt(
                         "is_broken": False,
                         "belongs_to_meter": True,
                         "meter_ids": [mid],
+                        "tafeelah": _extract_dataset_tafeelah(tindex, mid, f, seq1=seq1, seq2=seq2),
                         "match": f,
                         "notes": ["fuzzy match: ASR may differ slightly from the dataset text"],
                     }
@@ -268,12 +380,18 @@ def analyze_bayt(
         if merged["status"] == "near_miss"
         else []
     )
+    tafeelah = (
+        _extract_scansion_tafeelah(parts, shatrs_meta, merged["meter_ids"], tindex)
+        if merged["status"] in ("exact", "near_miss")
+        else None
+    )
     out.update({
         "status": merged["status"],
         "is_broken": is_broken,
         "belongs_to_meter": merged["belongs_to_meter"],
         "meter_ids": merged["meter_ids"],
         "meters": meters,
+        "tafeelah": tafeelah,
         "need_another_bayt": merged["need_another_bayt"],
         "break_scope": merged.get("break_scope"),
         "broken_reason": merged.get("note"),
@@ -382,6 +500,47 @@ def analyze_bayts(
     status = "near_miss" if is_broken else ("found_in_dataset" if all(r["status"] == "found_in_dataset" for r in results) else "exact")
     broken_details = [d for r in broken_bayts for d in r.get("broken_details", []) if d["meter_id"] in inter]
 
+    tafeelah = None
+    if not is_broken:
+        win_id = sorted_ids[0]
+        for r in results:
+            tf = r.get("tafeelah") or {}
+            by_m = tf.get("by_meter") or []
+            matched_bm = next((bm for bm in by_m if bm.get("meter_id") == win_id), None)
+            if matched_bm:
+                tafeelah = {
+                    "meter_id": win_id,
+                    "meter_ar": matched_bm.get("meter_ar") or tindex.meter_map.get(win_id),
+                    "shatr_1_feet": matched_bm.get("shatr_1_feet", []),
+                    "shatr_2_feet": matched_bm.get("shatr_2_feet", []),
+                    "feet": matched_bm.get("shatr_1_feet") or matched_bm.get("shatr_2_feet") or [],
+                    "by_meter": [bm for bm in by_m if bm.get("meter_id") in inter],
+                    "source": tf.get("source", "tafeelah_dataset_exact"),
+                }
+                break
+            if tf.get("meter_id") == win_id:
+                tafeelah = tf
+                break
+        if not tafeelah:
+            canon = tindex.feet_for_meter(win_id)
+            if canon:
+                tafeelah = {
+                    "meter_id": win_id,
+                    "meter_ar": tindex.meter_map.get(win_id),
+                    "shatr_1_feet": list(canon[0]["feet"]),
+                    "shatr_2_feet": list(canon[0]["feet"]),
+                    "feet": list(canon[0]["feet"]),
+                    "source": "tafeelah_dataset_canonical",
+                }
+    elif broken_details:
+        tafeelah = {
+            "meter_id": broken_details[0]["meter_id"],
+            "meter_ar": broken_details[0]["meter_ar"],
+            "expected_feet": broken_details[0]["expected_feet"],
+            "feet": broken_details[0]["expected_feet"],
+            "source": "tafeelah_dataset_near_miss",
+        }
+
     return {
         "asr_shatr_1": shatr_1_all,
         "asr_shatr_2": shatr_2_all,
@@ -390,6 +549,7 @@ def analyze_bayts(
         "belongs_to_meter": True,
         "meter_ids": sorted_ids,
         "meters": meters,
+        "tafeelah": tafeelah,
         "need_another_bayt": len(sorted_ids) > 1,
         "break_scope": "single_tafeelah" if is_broken else None,
         "broken_details": broken_details,

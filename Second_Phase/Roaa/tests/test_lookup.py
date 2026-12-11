@@ -276,16 +276,25 @@ class LookupTests(unittest.TestCase):
         self.assertEqual(disjoint["break_scope"], "meter_mismatch")
 
     def test_llm_fallback_and_mocked_gemini(self):
-        # 1) Found in dataset -> fallback & tts_schema
+        # 1) Found in dataset -> fallback & tts_schema (with verse + tafeelah, NO LLM call)
+        called_unexpected = []
+        spy_client = types.SimpleNamespace(
+            models=types.SimpleNamespace(generate_content=lambda **kw: called_unexpected.append(kw))
+        )
         found = self.pipe.analyze_with_llm(
             "افاطم مهلا بعض هذا التدلل",
             "وان كنت قد ازمعت صرمي فاجملي",
             use_fuzzy=False,
-            use_llm=False,
+            use_llm=True,
+            llm_client=spy_client,
         )
+        self.assertEqual(called_unexpected, [])
         self.assertEqual(found["llm"]["case"], "valid_in_dataset")
         self.assertEqual(found["llm"]["poet_name"], "امرؤ القيس")
         self.assertEqual(found["llm"]["tts_schema"]["poem_meter"], 1)
+        self.assertIn("أَفَاطِمَ", found["llm"]["tts_schema"]["bayt"])
+        self.assertIsNotNone(found["llm"]["tts_schema"]["tafeelah"])
+        self.assertEqual(found["llm"]["tts_schema"]["tafeelah"]["meter_id"], 1)
         self.assertFalse(found["llm"]["tts_schema"]["is_broken"])
 
         # 2) Single-tafeelah break -> mocked Gemini with 429 fallback
@@ -340,6 +349,118 @@ class LookupTests(unittest.TestCase):
         self.assertEqual(fallback_multi["case"], "broken_not_in_any_meter")
         self.assertFalse(fallback_multi["belongs_to_meter"])
         self.assertIsNone(fallback_multi["tts_schema"]["poem_meter"])
+        self.assertIsNone(fallback_multi["tts_schema"]["tafeelah"])
+
+        # 4) Cross-foot partial word ("فالكائنات" spilling from foot 2 into foot 3)
+        kamil_bundle = _make_sample_bundle()
+        kamil_bundle.foot_bits_df = pd.concat([
+            kamil_bundle.foot_bits_df,
+            pd.DataFrame([("مُتَفَاعِلْ", "111010")], columns=["foot", "bits"]),
+        ], ignore_index=True)
+        kamil_bundle.tafeelah_df = pd.concat([
+            kamil_bundle.tafeelah_df,
+            pd.DataFrame([{
+                "sequence": "11101101110110111010",
+                "meter_id": [5],
+                "feet": [["مُتَفَاعِلُنْ", "مُتَفَاعِلُنْ", "مُتَفَاعِلْ"]],
+                "n_feet": [3],
+                "is_tam": [1],
+            }]),
+        ], ignore_index=True)
+        kamil_pipe = LookupPipeline(kamil_bundle)
+        # Word 2 "فالكائنات" covers foot 2 bits + 1st bit of foot 3; break inside foot 2 ("10001101" -> "فلكئنات")
+        wb_broken = [
+            ("ولد", "111"),
+            ("الهدى", "0110"),
+            ("فالكائنات", "11001101"),
+            ("ضياء", "11010"),
+        ]
+        broken_seq = "".join(b for _, b in wb_broken)
+        nm_cross = kamil_pipe.analyze(
+            "ولد الهدى فالكائنات ضياء",
+            "وفم الزمان تبسم وثناء",
+            seq1=broken_seq,
+            seq2="11101101110110111010",
+            word_bits1=wb_broken,
+            use_fuzzy=False,
+            use_lookup=False,
+        )
+        self.assertEqual(nm_cross["status"], "near_miss")
+        det = nm_cross["broken_details"][0]
+        self.assertEqual(det["broken_words"], ["فالكائنات"])
+        self.assertTrue(det["spills_across_feet"])
+        self.assertEqual(det["broken_word_details"][0]["word"], "فالكائنات")
+        self.assertTrue(det["broken_word_details"][0]["spans_next_foot"])
+
+        # 5) Two-meter near_miss repairs_by_meter check
+        two_meter_analysis = {
+            "status": "near_miss",
+            "asr_shatr_1": "يا ليل الصب متى غده",
+            "asr_shatr_2": "أقيام الساعة موعده",
+            "meters": [{"meter_id": 1, "meter_ar": "الطويل"}, {"meter_id": 5, "meter_ar": "الكامل"}],
+            "broken_details": [
+                {
+                    "meter_id": 1,
+                    "meter_ar": "الطويل",
+                    "shatr_index": 1,
+                    "shatr_text": "يا ليل الصب متى غده",
+                    "expected_feet": ["فَعُولُنْ", "مَفَاعِيلُنْ"],
+                    "broken_foot_index_1based": 2,
+                    "expected_foot": "مَفَاعِيلُنْ",
+                    "expected_foot_bits": "1101010",
+                    "broken_words": ["متى"],
+                    "spills_across_feet": False,
+                },
+                {
+                    "meter_id": 5,
+                    "meter_ar": "الكامل",
+                    "shatr_index": 1,
+                    "shatr_text": "يا ليل الصب متى غده",
+                    "expected_feet": ["مُتَفَاعِلُنْ", "مُتَفَاعِلُنْ"],
+                    "broken_foot_index_1based": 2,
+                    "expected_foot": "مُتَفَاعِلُنْ",
+                    "expected_foot_bits": "1110110",
+                    "broken_words": ["متى"],
+                    "spills_across_feet": False,
+                },
+            ],
+        }
+
+        def fake_two_meter(**kwargs):
+            return types.SimpleNamespace(
+                text=json.dumps({
+                    "broken_word": "متى",
+                    "expected_tafeelah": "مَفَاعِيلُنْ",
+                    "suggested_words": ["أينَ", "هَلَّا", "لَعَلَّ"],
+                    "repairs_by_meter": [
+                        {
+                            "meter_id": 1,
+                            "meter_ar": "الطويل",
+                            "broken_word": "متى",
+                            "expected_tafeelah": "مَفَاعِيلُنْ",
+                            "suggested_words": ["أينَ", "هَلَّا", "لَعَلَّ"],
+                        },
+                        {
+                            "meter_id": 5,
+                            "meter_ar": "الكامل",
+                            "broken_word": "متى",
+                            "expected_tafeelah": "مُتَفَاعِلُنْ",
+                            "suggested_words": ["وَمَتَى", "أَوَلَمْ", "وَهَلْ"],
+                        },
+                    ],
+                    "reply_ar": "خياران للإصلاح.",
+                }, ensure_ascii=False)
+            )
+
+        fake_two_client = types.SimpleNamespace(
+            models=types.SimpleNamespace(generate_content=fake_two_meter)
+        )
+        two_out = analyze_with_llm(two_meter_analysis, client=fake_two_client, use_llm=True)
+        self.assertEqual(len(two_out["repairs_by_meter"]), 2)
+        self.assertEqual(two_out["repairs_by_meter"][0]["suggested_words"], ["أينَ", "هَلَّا", "لَعَلَّ"])
+        self.assertIn("أينَ", two_out["repairs_by_meter"][0]["repaired_shatrs"][0])
+        self.assertEqual(two_out["repairs_by_meter"][1]["meter_ar"], "الكامل")
+        self.assertIn("وَمَتَى", two_out["repairs_by_meter"][1]["repaired_shatrs"][0])
 
     def test_local_parquet_loader(self):
         with tempfile.TemporaryDirectory() as tmp:

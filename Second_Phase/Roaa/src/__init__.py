@@ -6,6 +6,7 @@ from llm_analyzer import (
     analyze_with_llm,
     build_fallback_llm_result,
     build_tts_schema,
+    build_verse_schema,
     create_llm_client,
 )
 from lookup_index import LookupIndex, make_no_leak_index
@@ -38,6 +39,7 @@ __all__ = [
     "as_list",
     "build_fallback_llm_result",
     "build_tts_schema",
+    "build_verse_schema",
     "check_normalization",
     "classify_shatr",
     "clean_text",

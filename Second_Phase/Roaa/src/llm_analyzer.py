@@ -15,22 +15,16 @@ import os
 from pathlib import Path
 from typing import Any, Optional
 
-DEFAULT_LLM_MODELS: tuple[str, ...] = ("gemini-2.5-flash", "gemini-2.5-flash-lite")
+DEFAULT_LLM_MODELS: tuple[str, ...] = ("gemini-3.5-flash-lite", "gemini-2.5-flash-lite", "gemini-2.5-flash")
 
-SYSTEM_INSTRUCTION = """أنت خبير عروض وشعر عربي تشرح نتائج تحليل الأبيات باللغة العربية الواضحة والمباشرة.
-التزم التزاماً صارماً بالحقائق المرجعية الواردة في JSON المدخل ولا تخترع اسم شاعر أو عصر أو بحر غير موجود في البيانات:
-1. إذا كانت الحالة `found_in_dataset` أو `exact`:
-   - وضّح أن البيت سليم وموزون، واذكر اسم البحر (وكونه تاماً أم مجزوءاً/مخلعاً...) وتفعيلاته.
-   - إذا توفرت معلومات الشاعر والعصر والغرض في البيانات فاذكرها بوضوح (ولا تخترعها إذا كانت "غير معروف").
-   - إذا كان `need_another_bayt=true` فأخبر المستخدم بالبحور المحتملة واطلب بيتاً ثانياً للحسم.
-2. إذا كانت الحالة `near_miss` (كسر في تفعيلة واحدة فقط):
-   - اذكر اسم أقرب بحر (`closest_meter`).
-   - حدّد الكلمة نفسها في البيت بالعربي التي وقع فيها الكسر (`broken_word`)؛ وإذا كانت `broken_words` فارغة فاستنتج الكلمة المقابلة لموضع التفعيلة المكسورة (`broken_foot_index`) من نص الشطر بدقة.
-   - وضّح كيف يجب أن تكون التفعيلة الصحيحة (`expected_foot` ووزنها).
-   - اقترح من 3 إلى 5 كلمات عربية فصيحة تناسب معنى البيت وتنضبط على وزن التفعيلة المطلوبة تماماً (`suggested_words`).
-3. إذا كانت الحالة `broken` (`belongs_to_meter=false`، سواء بسبب كسر في أكثر من تفعيلة أو في أكثر من بيت أو عدم تطابق الأشطر/الأبيات):
-   - اذكر صراحة أن البيت (أو الأبيات) مكسور في أكثر من تفعيلة أو لا يتبع أي بحر من البحور العربية الستة عشر، ولا تنسبه لأي بحر.
-أجب بصيغة JSON فقط بالمفاتيح المطلوبة."""
+SYSTEM_INSTRUCTION = """أنت خبير عروض وشعر عربي متخصص في معالجة الكسور العروضية.
+مهمتك الوحيدة عند وجود كسر في تفعيلة واحدة (`near_miss`) هي فحص الكلمة المكسورة، والتفعيلة المطلوبة، والتفعيلتين المجاورتين، ثم اقتراح من 3 إلى 5 كلمات عربية فصيحة ومشكولة بالكامل تحل محل الكلمة المكسورة وتناسب معنى البيت ووزنه.
+التزم التزاماً صارماً بالقواعد التالية ولا تخترع أي بحر غير الموجود في JSON المدخل:
+1. لكل خيار بحر في `repairs_needed`:
+   - خذ الكلمة المكسورة (`broken_word`) والتفعيلة المطلوبة (`expected_foot` ووزنها `expected_foot_bits`) والتفعيلتين قبلها وبعدها (`prev_foot` و `next_foot`).
+   - قاعدة حدود الكلمة والتفعيلة (`spills_across_feet=true`): إذا كانت التفعيلة المكسورة لا تطابق كلمة مستقلة بل هي *جزء* من كلمة تمتد إلى التفعيلة السابقة أو التالية — كما في: «وُلِدَ الْهُدَى فَالْكَائِنَاتُ ضِيَاءُ» حيث التقطيع «وُلِدَ لْهُدَا / فَلْكَائِنَا / تُ ضِيَاءُو» على «متفاعلن متفاعلن متفاعل» فتكون «فَلْكَائِنَا» جزءاً من كلمة «فالكائنات» بينما يذهب الحرف «تُ» إلى التفعيلة الثالثة «تُ ضِيَاءُو» — فلا تقترح أبداً مقطعاً ناقصاً؛ بل اقترح **كلمات عربية كاملة** تحل محل الكلمة الكاملة (مثل استبدال «فالكائنات» كاملة مع ضبط آخرها وحرف العطف إن كان متصلاً بها) بحيث تظل التفعيلة السابقة والتفعيلة اللاحقة سليمتين تماماً وتنضبط التفعيلة المكسورة على الوزن.
+   - اقترح من 3 إلى 5 كلمات بديلة فقط لكل بحر مرشح (`suggested_words`) مضبوطة بالتشكيل ومناسبة لمعنى البيت.
+2. أجب بصيغة JSON فقط بالمفاتيح المطلوبة."""
 
 
 def _load_api_key() -> str:
@@ -77,100 +71,172 @@ def create_llm_client(api_key: Optional[str] = None, timeout_ms: int = 60_000):
     )
 
 
+def _unique_broken_details(broken_details: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Keep at most one best candidate per meter_id while preserving order."""
+    seen: set[int] = set()
+    out: list[dict[str, Any]] = []
+    for d in broken_details:
+        mid = d.get("meter_id")
+        if mid in seen:
+            continue
+        if mid is not None:
+            seen.add(mid)
+        out.append(d)
+    return out
+
+
+def _replace_word_in_shatr(shatr: str, broken_word: Optional[str], replacement: str) -> str:
+    """Replace the target Arabic word inside a shatr cleanly while preserving spacing."""
+    if not shatr or not broken_word or not replacement:
+        return shatr
+    tokens = shatr.split()
+    for idx, tok in enumerate(tokens):
+        if tok == broken_word:
+            tokens[idx] = replacement
+            return " ".join(tokens)
+    from normalization import strip_diacritics as _strip_tashkeel
+
+    bw_plain = _strip_tashkeel(broken_word).strip()
+    for idx, tok in enumerate(tokens):
+        if _strip_tashkeel(tok).strip() == bw_plain:
+            tokens[idx] = replacement
+            return " ".join(tokens)
+    return shatr.replace(broken_word, replacement, 1)
+
+
 def _compact_analysis_for_prompt(analysis: dict[str, Any]) -> dict[str, Any]:
-    """Keep only the facts the LLM needs so prompts stay concise and grounded."""
-    payload = {
+    """Keep only the repair facts the LLM needs for `near_miss` word suggestions."""
+    shatr_1 = analysis.get("asr_shatr_1", analysis.get("shatr_1", ""))
+    shatr_2 = analysis.get("asr_shatr_2", analysis.get("shatr_2", ""))
+    repairs_needed = []
+    for d in _unique_broken_details(analysis.get("broken_details") or []):
+        repairs_needed.append({
+            "meter_id": d.get("meter_id"),
+            "meter_ar": d.get("meter_ar"),
+            "shatr_index": d.get("shatr_index"),
+            "shatr_text": d.get("shatr_text"),
+            "expected_feet": d.get("expected_feet", []),
+            "broken_foot_index_1based": d.get("broken_foot_index_1based"),
+            "expected_foot": d.get("expected_foot"),
+            "expected_foot_bits": d.get("expected_foot_bits"),
+            "prev_foot": d.get("prev_foot"),
+            "next_foot": d.get("next_foot"),
+            "broken_word": " ".join(d.get("broken_words") or []) or None,
+            "broken_word_details": d.get("broken_word_details", []),
+            "spills_across_feet": bool(d.get("spills_across_feet", False)),
+        })
+    return {
         "status": analysis.get("status"),
-        "belongs_to_meter": analysis.get("belongs_to_meter"),
-        "is_broken": analysis.get("is_broken"),
-        "shatr_1": analysis.get("asr_shatr_1", analysis.get("shatr_1", "")),
-        "shatr_2": analysis.get("asr_shatr_2", analysis.get("shatr_2", "")),
-        "need_another_bayt": analysis.get("need_another_bayt", False),
-        "break_scope": analysis.get("break_scope"),
-        "broken_reason": analysis.get("broken_reason"),
-        "notes": analysis.get("notes", []),
+        "shatr_1": shatr_1,
+        "shatr_2": shatr_2,
+        "repairs_needed": repairs_needed,
     }
-    if analysis.get("match"):
-        payload["match"] = analysis["match"]
-        payload["match_type"] = analysis.get("match_type")
-    if analysis.get("meters"):
-        payload["meters"] = analysis["meters"]
-    if analysis.get("broken_details"):
-        payload["broken_details"] = analysis["broken_details"]
-    if analysis.get("bayts"):
-        payload["bayts_summary"] = [
-            {
-                "shatr_1": b.get("asr_shatr_1", ""),
-                "shatr_2": b.get("asr_shatr_2", ""),
-                "status": b.get("status"),
-                "meter_ids": b.get("meter_ids", []),
-                "break_scope": b.get("break_scope"),
-                "broken_reason": b.get("broken_reason"),
-            }
-            for b in analysis["bayts"]
-        ]
-    return payload
 
 
 def build_tts_schema(analysis: dict[str, Any], llm_result: dict[str, Any]) -> dict[str, Any]:
-    """Build a schema dict compatible with `Second_Phase/TTS/src/tts_engine.py`."""
+    """Build unified schema (verse + tafeelah from dataset + metadata) compatible with tts_engine.py."""
     status = analysis.get("status")
     shatr_1 = analysis.get("asr_shatr_1", analysis.get("shatr_1", ""))
     shatr_2 = analysis.get("asr_shatr_2", analysis.get("shatr_2", ""))
+    tafeelah = analysis.get("tafeelah")
 
     if status == "found_in_dataset" and analysis.get("match"):
         m = analysis["match"]
+        s1 = m.get("shatr_1") or shatr_1
+        s2 = m.get("shatr_2") or shatr_2
         return {
+            "case": "valid_in_dataset",
+            "status": status,
             "is_broken": False,
             "poet_name": m.get("poet") or "غير معروف",
             "poem_meter": m.get("meter_id") or m.get("meter_ar"),
+            "meter_ar": m.get("meter_ar"),
             "era_id": m.get("era_id", 0),
+            "era": m.get("era") or "غير معروف",
             "theme_id": m.get("theme_id", 0),
-            "shatr_1": m.get("shatr_1") or shatr_1,
-            "shatr_2": m.get("shatr_2") or shatr_2,
+            "theme": m.get("theme") or "غير معروف",
+            "shatr_1": s1,
+            "shatr_2": s2,
+            "bayt": f"{s1}\n{s2}".strip(),
+            "tafeelah": tafeelah,
             "llm_note": llm_result.get("reply_ar", ""),
         }
 
     if status == "exact":
         meters = analysis.get("meters") or []
         mid = meters[0]["meter_id"] if len(meters) == 1 else (meters[0]["meter_ar"] if meters else None)
+        meter_ar = " أو ".join(m.get("meter_ar", "") for m in meters if m.get("meter_ar")) or None
         return {
+            "case": "valid_from_scansion",
+            "status": status,
             "is_broken": False,
             "poet_name": "غير معروف",
             "poem_meter": mid,
+            "meter_ar": meter_ar,
             "era_id": 0,
+            "era": "غير معروف",
             "theme_id": 0,
+            "theme": "غير معروف",
             "shatr_1": shatr_1,
             "shatr_2": shatr_2,
+            "bayt": f"{shatr_1}\n{shatr_2}".strip(),
+            "tafeelah": tafeelah,
             "llm_note": llm_result.get("reply_ar", ""),
         }
 
     if status == "near_miss":
         meters = analysis.get("meters") or []
         mid = meters[0]["meter_id"] if meters else None
+        meter_ar = " أو ".join(m.get("meter_ar", "") for m in meters if m.get("meter_ar")) or None
+        if tafeelah is None and analysis.get("broken_details"):
+            d0 = analysis["broken_details"][0]
+            tafeelah = {
+                "meter_id": d0.get("meter_id"),
+                "meter_ar": d0.get("meter_ar"),
+                "expected_feet": d0.get("expected_feet"),
+                "feet": d0.get("expected_feet"),
+                "source": "tafeelah_dataset_near_miss",
+            }
         return {
+            "case": "broken_single_tafeelah",
+            "status": status,
             "is_broken": True,
             "poet_name": "غير معروف",
             "poem_meter": mid,
+            "meter_ar": meter_ar,
             "era_id": 0,
+            "era": "غير معروف",
             "theme_id": 0,
+            "theme": "غير معروف",
             "broken_reason": llm_result.get("reply_ar") or analysis.get("broken_reason") or "",
             "shatr_1": shatr_1,
             "shatr_2": shatr_2,
+            "bayt": f"{shatr_1}\n{shatr_2}".strip(),
+            "tafeelah": tafeelah,
         }
 
     return {
+        "case": llm_result.get("case", "broken_not_in_any_meter"),
+        "status": status,
         "is_broken": True,
         "poet_name": "غير معروف",
         "poem_meter": None,
+        "meter_ar": None,
         "era_id": 0,
+        "era": "غير معروف",
         "theme_id": 0,
+        "theme": "غير معروف",
         "broken_reason": llm_result.get("reply_ar")
         or analysis.get("broken_reason")
         or "البيت مكسور في أكثر من تفعيلة ولا يتبع أي بحر",
         "shatr_1": shatr_1,
         "shatr_2": shatr_2,
+        "bayt": f"{shatr_1}\n{shatr_2}".strip(),
+        "tafeelah": None,
     }
+
+
+build_verse_schema = build_tts_schema
 
 
 def build_fallback_llm_result(analysis: dict[str, Any]) -> dict[str, Any]:
@@ -234,7 +300,7 @@ def build_fallback_llm_result(analysis: dict[str, Any]) -> dict[str, Any]:
         return out
 
     if status == "near_miss":
-        details_list = analysis.get("broken_details") or []
+        details_list = _unique_broken_details(analysis.get("broken_details") or [])
         d = details_list[0] if details_list else {}
         meter_ar = d.get("meter_ar") or ((analysis.get("meters") or [{}])[0].get("meter_ar")) or "غير محدد"
         expected_foot = d.get("expected_foot") or ""
@@ -253,6 +319,24 @@ def build_fallback_llm_result(analysis: dict[str, Any]) -> dict[str, Any]:
             tf = f"{expected_foot} ({expected_bits})" if expected_bits else expected_foot
             parts.append(f"والمفروض أن تكون التفعيلة «{tf}»")
 
+        repairs_by_meter = [
+            {
+                "meter_id": det.get("meter_id"),
+                "meter_ar": det.get("meter_ar"),
+                "shatr_index": det.get("shatr_index"),
+                "shatr_text": det.get("shatr_text"),
+                "broken_word": " ".join(det.get("broken_words") or []) or None,
+                "broken_foot_index_1based": det.get("broken_foot_index_1based"),
+                "expected_tafeelah": det.get("expected_foot"),
+                "expected_foot_bits": det.get("expected_foot_bits"),
+                "expected_feet": det.get("expected_feet", []),
+                "spills_across_feet": bool(det.get("spills_across_feet", False)),
+                "suggested_words": [],
+                "repaired_shatrs": [],
+            }
+            for det in details_list
+        ]
+
         out = {
             "case": "broken_single_tafeelah",
             "is_broken": True,
@@ -264,6 +348,7 @@ def build_fallback_llm_result(analysis: dict[str, Any]) -> dict[str, Any]:
             "broken_word": broken_word,
             "expected_tafeelah": expected_foot or None,
             "suggested_words": [],
+            "repairs_by_meter": repairs_by_meter,
             "reply_ar": "، ".join(parts) + ".",
             "source": "fallback",
         }
@@ -307,21 +392,75 @@ def build_fallback_llm_result(analysis: dict[str, Any]) -> dict[str, Any]:
 def _build_prompt(analysis: dict[str, Any]) -> str:
     compact = _compact_analysis_for_prompt(analysis)
     schema_hint = {
-        "case": "valid_in_dataset | valid_from_scansion | broken_single_tafeelah | broken_not_in_any_meter | needs_scansion",
-        "is_broken": "boolean",
-        "belongs_to_meter": "boolean or null",
-        "meter_ar": "string or null",
-        "broken_word": "string or null (الكلمة المكسورة بالعربي عند وجود كسر في تفعيلة واحدة)",
-        "expected_tafeelah": "string or null (التفعيلة الصحيحة المطلوبة)",
-        "suggested_words": ["كلمات عربية بديلة تناسب المعنى والوزن (3-5 كلمات في حالة broken_single_tafeelah)"],
-        "reply_ar": "شرح واضح وكامل بالعربي للمستخدم يغطي المعلومات المطلوبة",
+        "broken_word": "string (الكلمة المكسورة كاملة من الشطر)",
+        "expected_tafeelah": "string (التفعيلة الصحيحة المطلوبة)",
+        "suggested_words": ["من 3 إلى 5 كلمات عربية كاملة ومشكولة بديلة للبحر الأول"],
+        "repairs_by_meter": [
+            {
+                "meter_id": "int",
+                "meter_ar": "string",
+                "broken_word": "string (الكلمة الكاملة المراد استبدالها)",
+                "expected_tafeelah": "string",
+                "suggested_words": ["من 3 إلى 5 كلمات عربية كاملة ومشكولة تحافظ على المعنى والتفعيلات السابقة واللاحقة"],
+            }
+        ],
+        "reply_ar": "شرح مختصر بالعربية يوضح الكلمة المكسورة والتفعيلة المطلوبة والكلمات المقترحة",
     }
     return (
         "البيانات المرجعية للتحليل:\n"
         f"{json.dumps(compact, ensure_ascii=False, indent=2)}\n\n"
-        "أرجع JSON مطابقاً تماماً للهيكل التالي:\n"
+        "أرجع JSON مطابقاً للهيكل التالي:\n"
         f"{json.dumps(schema_hint, ensure_ascii=False, indent=2)}"
     )
+
+
+def _finalize_near_miss_repairs(
+    analysis: dict[str, Any],
+    fallback: dict[str, Any],
+    parsed: dict[str, Any],
+) -> dict[str, Any]:
+    """Attach repaired shatrs and per-meter suggestions consistently."""
+    merged = {**fallback, **parsed}
+    fallback_repairs = fallback.get("repairs_by_meter") or []
+    parsed_repairs = parsed.get("repairs_by_meter") or []
+
+    parsed_by_mid = {r.get("meter_id"): r for r in parsed_repairs if r.get("meter_id") is not None}
+    parsed_by_name = {r.get("meter_ar"): r for r in parsed_repairs if r.get("meter_ar")}
+
+    enriched: list[dict[str, Any]] = []
+    for idx, fb in enumerate(fallback_repairs):
+        pr = parsed_by_mid.get(fb.get("meter_id")) or parsed_by_name.get(fb.get("meter_ar"))
+        if pr is None and idx == 0:
+            pr = {
+                "broken_word": parsed.get("broken_word"),
+                "expected_tafeelah": parsed.get("expected_tafeelah"),
+                "suggested_words": parsed.get("suggested_words") or [],
+            }
+        bw = (pr or {}).get("broken_word") or fb.get("broken_word")
+        et = (pr or {}).get("expected_tafeelah") or fb.get("expected_tafeelah")
+        sugs = list((pr or {}).get("suggested_words") or [])[:5]
+        shatr_txt = fb.get("shatr_text") or ""
+        repaired_shatrs = [
+            _replace_word_in_shatr(shatr_txt, bw, w)
+            for w in sugs
+        ]
+        enriched.append({
+            **fb,
+            "broken_word": bw,
+            "expected_tafeelah": et,
+            "suggested_words": sugs,
+            "repaired_shatrs": repaired_shatrs,
+        })
+
+    if enriched:
+        merged["repairs_by_meter"] = enriched
+        if not merged.get("broken_word"):
+            merged["broken_word"] = enriched[0].get("broken_word")
+        if not merged.get("expected_tafeelah"):
+            merged["expected_tafeelah"] = enriched[0].get("expected_tafeelah")
+        if not merged.get("suggested_words"):
+            merged["suggested_words"] = enriched[0].get("suggested_words", [])
+    return merged
 
 
 def analyze_with_llm(
@@ -331,9 +470,10 @@ def analyze_with_llm(
     use_llm: bool = True,
     fallback_on_missing_key: bool = True,
 ) -> dict[str, Any]:
-    """Generate structured Arabic analysis + suggestions from lookup/scansion output via Gemini."""
-    if not use_llm or analysis.get("status") == "not_in_dataset_needs_sequences":
-        return build_fallback_llm_result(analysis)
+    """Generate schema deterministically for all cases; call Gemini LLM only for `near_miss` word repairs."""
+    fallback = build_fallback_llm_result(analysis)
+    if not use_llm or analysis.get("status") != "near_miss":
+        return fallback
 
     if client is None:
         try:
@@ -362,14 +502,13 @@ def analyze_with_llm(
                 ),
             )
             parsed = json.loads(resp.text)
-            fallback = build_fallback_llm_result(analysis)
-            merged = {**fallback, **parsed, "model": model_name, "source": "gemini"}
+            merged = _finalize_near_miss_repairs(analysis, fallback, parsed)
+            merged["model"] = model_name
+            merged["source"] = "gemini"
             # Enforce grounded invariants so the LLM can never override meter membership
             merged["is_broken"] = fallback["is_broken"]
             merged["belongs_to_meter"] = fallback["belongs_to_meter"]
-            if fallback["case"] == "broken_not_in_any_meter":
-                merged["case"] = "broken_not_in_any_meter"
-                merged["meter_ar"] = None
+            merged["case"] = fallback["case"]
             merged["tts_schema"] = build_tts_schema(analysis, merged)
             return merged
         except Exception as e:
@@ -379,7 +518,7 @@ def analyze_with_llm(
                 getattr(e, "code", None),
                 getattr(getattr(e, "response", None), "status_code", None),
             }
-            if 429 in codes or "429" in str(e):
+            if 429 in codes or 404 in codes or "429" in str(e) or "404" in str(e):
                 continue
             raise
 

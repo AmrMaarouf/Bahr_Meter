@@ -50,6 +50,7 @@ class ShatrResult:
     arudi: str
     sequence: str
     problems: list[str]
+    word_bits: list[tuple[str, str]] | None = None
 
 
 class ProsodyPipeline:
@@ -175,6 +176,9 @@ class ProsodyPipeline:
         arudi_text = arudi.to_arudi(diacritized, **arudi_kwargs)
         seq = sequence.to_sequence(arudi_text, force_start=force_start)
         probs = sequence.problems(seq)
+        word_bits = sequence.shatr_to_word_bits(
+            diacritized, force_start=force_start, **arudi_kwargs
+        )
         return ShatrResult(
             text=clean_text,
             known=prepared_known,
@@ -183,6 +187,7 @@ class ProsodyPipeline:
             arudi=arudi_text,
             sequence=seq,
             problems=probs,
+            word_bits=word_bits,
         )
 
     def predict_from_salah(

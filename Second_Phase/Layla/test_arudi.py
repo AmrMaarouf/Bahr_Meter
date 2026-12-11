@@ -4,10 +4,10 @@ import pytest
 
 try:
     from .arudi import to_arudi
-    from .sequence import shatr_to_sequence
+    from .sequence import shatr_to_sequence, shatr_to_word_bits
 except ImportError:
     from arudi import to_arudi
-    from sequence import shatr_to_sequence
+    from sequence import shatr_to_sequence, shatr_to_word_bits
 
 
 def compact(shatr, **kwargs):
@@ -224,3 +224,11 @@ def test_cleanup_and_implicit_marks():
 ])
 def test_classical_verse_sequences(shatr, expected_seq):
     assert shatr_to_sequence(shatr) == expected_seq
+
+
+def test_la_fatha_fix_and_word_bits():
+    assert compact("وَلَا تَكُنْ", end=False) == "وَلَاتَكُنْ"
+    assert compact("وَ لاَ تَكُنْ", end=False) == "وَلَاتَكُنْ"
+    wb = shatr_to_word_bits("وُلِدَ الْهُدَى فَالْكَائِنَاتُ ضِيَاءُ")
+    assert [w for w, _ in wb] == ["ولد", "الهدى", "فالكائنات", "ضياء"]
+    assert "".join(b for _, b in wb) == shatr_to_sequence("وُلِدَ الْهُدَى فَالْكَائِنَاتُ ضِيَاءُ")

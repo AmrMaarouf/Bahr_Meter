@@ -220,6 +220,53 @@ class TestTTSEngine(unittest.TestCase):
             self.assertEqual(len(calls), 1)
             self.assertIn("كسر في الوزن", calls[0])
 
+    def test_burai_greeting_diacritization_and_episode_outro(self):
+        greeting = tts_engine.build_greeting_schema()
+        g_reply = tts_engine.build_friendly_reply(greeting)
+        self.assertIn("بُرَعِي", g_reply)
+        self.assertIn("أَرْوَاحِ الْمَعَانِي", g_reply)
+        self.assertIn("الدَّاتَا سِتْ", g_reply)
+
+        self.assertEqual(tts_engine.diacritize_meter(1), "الطَّوِيل")
+        self.assertEqual(tts_engine.diacritize_tafeelah("مسْتفْع لنْ"), "مُسْتَفْعِلُنْ")
+        self.assertEqual(tts_engine.diacritize_poet("امرؤ القيس"), "امْرُؤُ الْقَيْسِ")
+
+        c3_ask = tts_engine.build_friendly_reply({
+            "case": "case_3_multi_meter_ask_next",
+            "candidate_meters": [11, 16],
+            "tafeelah": {"shatr_1_feet": ["فاعلاتنْ", "مسْتفْع لنْ", "فاعلا"], "shatr_2_feet": ["فاعلاتنْ", "مسْتفْع لنْ", "فاعلا"]},
+        })
+        self.assertIn("تَقَاطُع", c3_ask)
+        self.assertIn("الْخَفِيف", c3_ask)
+        self.assertIn("الْمُتَدَارَك", c3_ask)
+        self.assertIn("مُسْتَفْعِلُنْ", c3_ask)
+
+        wav_b64 = base64.b64encode(_make_wav_bytes()).decode("ascii")
+        calls = []
+
+        async def fake_create(**kwargs):
+            calls.append(kwargs["input"][0]["content"][0]["text"])
+            return types.SimpleNamespace(output_audio=types.SimpleNamespace(data=wav_b64))
+
+        fake_client = types.SimpleNamespace(
+            aio=types.SimpleNamespace(interactions=types.SimpleNamespace(create=fake_create))
+        )
+        schema_recite = {
+            "case": "case_2_unseen_single_meter",
+            "end_episode": True,
+            "is_broken": False,
+            "poem_meter": 1,
+            "shatr_1": "سَمَا فِي سَمَاءِ الْعِلْمِ",
+            "shatr_2": "فَأَشْرَقَ نُورُ الْحَقِّ",
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            out = asyncio.run(tts_engine.respond_with_tts(schema_recite, out_dir=tmp, client=fake_client, output_format="wav"))
+            self.assertTrue(out.exists())
+        # reply + recitation + outro = 3 TTS calls
+        self.assertEqual(len(calls), 3)
+        self.assertIn("بَحْرِ الطَّوِيل", calls[0])
+        self.assertEqual(calls[2], tts_engine.EPISODE_OUTRO_TTS)
+
     @unittest.skipUnless(os.environ.get("LIVE_TTS_TEST") == "1", "Set LIVE_TTS_TEST=1 to run live Gemini TTS test")
     def test_live_gemini_tts_smoke(self):
         schema = {

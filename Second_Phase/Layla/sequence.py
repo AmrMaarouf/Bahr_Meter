@@ -6,10 +6,10 @@ Step 5: Convert arudi phonetic writing into a binary 1/0 prosodic sequence
 """
 
 try:
-    from .arudi import to_arudi, VOWELS
+    from .arudi import to_arudi, to_arudi_words, VOWELS
     from .rules import clusters
 except ImportError:
-    from arudi import to_arudi, VOWELS
+    from arudi import to_arudi, to_arudi_words, VOWELS
     from rules import clusters
 
 # ------------------------------------------------------------------ Constants
@@ -64,6 +64,21 @@ def shatr_to_sequence(shatr: str | None, force_start: bool = True, **kwargs) -> 
     if not shatr:
         return ""
     return to_sequence(to_arudi(shatr, **kwargs), force_start=force_start)
+
+
+def shatr_to_word_bits(
+    shatr: str | None,
+    force_start: bool = True,
+    **kwargs,
+) -> list[tuple[str, str]]:
+    """Return `[(plain_word, bits), ...]` aligned with `shatr_to_sequence`."""
+    if not shatr:
+        return []
+    pairs = to_arudi_words(shatr, **kwargs)
+    return [
+        (word, to_sequence(arudi_w, force_start=(force_start and i == 0)))
+        for i, (word, arudi_w) in enumerate(pairs)
+    ]
 
 
 def problems(seq: str) -> list[str]:
