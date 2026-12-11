@@ -115,7 +115,7 @@ class TafeelahIndex:
     def explain_near(self, u: str, cseq: str, v: dict, word_spans=None) -> Optional[dict]:
         """Pinpoint which foot (and optional word) broke when comparing `u` to candidate `cseq`."""
         fb = v["foot_bits"]
-        if any(b is None for b in fb):
+        if any(b is None for b in fb) or "".join(fb) != cseq:
             return None
 
         ends = np.cumsum([len(b) for b in fb]).tolist()
@@ -136,8 +136,10 @@ class TafeelahIndex:
             "meter_id": v["meter_id"],
             "meter_ar": v["meter_ar"],
             "is_tam": v["is_tam"],
+            "n_feet": v["n_feet"],
             "expected_feet": v["feet"],
             "broken_feet": broken,
+            "broken_feet_count": len(broken),
             "n_edits": sum(len(x) for x in edits.values()),
         }
         if len(broken) == 1:
@@ -149,8 +151,14 @@ class TafeelahIndex:
             res.update({
                 "broken_foot_index": f,
                 "expected_foot": v["feet"][f],
+                "expected_foot_bits": fb[f],
                 "user_segment_bits": seg,
                 "suggested_feet": sug,
+                "suggested_feet_with_bits": [
+                    {"foot": ft, "bits": self.foot2bits[ft]}
+                    for ft in sug
+                    if ft in self.foot2bits
+                ],
             })
             if word_spans:
                 pos = set(edits[f])
@@ -175,6 +183,16 @@ def classify_shatr(
 ) -> dict:
     """Classify one shatr's 0/1 prosodic sequence as exact, near_miss, or broken."""
     seq = re.sub(r"[^01]", "", str(seq))
+    if not seq:
+        return {
+            "status": "broken",
+            "sequence": "",
+            "meter_ids": [],
+            "belongs_to_meter": False,
+            "break_reason": "empty_sequence",
+            "note": "التقطيع فارغ ولا ينتمي لأي بحر",
+        }
+
     ex = tindex.exact(seq)
     if ex:
         return {
@@ -182,6 +200,8 @@ def classify_shatr(
             "sequence": seq,
             "variants": ex,
             "meter_ids": sorted({v["meter_id"] for v in ex}),
+            "belongs_to_meter": True,
+            "broken_feet_count": 0,
         }
 
     spans = word_spans_from_bits(word_bits) if word_bits else None
@@ -191,22 +211,49 @@ def classify_shatr(
         if d is not None:
             near.append((d, cseq, vs))
 
-    cands = []
+    single_foot_cands = []
+    multi_foot_counts = []
     for d, cseq, vs in sorted(near, key=lambda x: x[0]):
         for v in vs:
             e = tindex.explain_near(seq, cseq, v, spans)
-            if e and len(e["broken_feet"]) == 1:
+            if not e:
+                continue
+            if len(e["broken_feet"]) == 1:
                 e["distance"] = d
-                cands.append(e)
+                single_foot_cands.append(e)
+            elif len(e["broken_feet"]) > 1:
+                multi_foot_counts.append(len(e["broken_feet"]))
 
-    if cands:
-        best = min(c["distance"] for c in cands)
-        cands = [c for c in cands if c["distance"] == best]
+    if single_foot_cands:
+        best = min(c["distance"] for c in single_foot_cands)
+        cands = [c for c in single_foot_cands if c["distance"] == best]
         return {
             "status": "near_miss",
             "sequence": seq,
             "candidates": cands,
             "meter_ids": sorted({c["meter_id"] for c in cands}),
+            "belongs_to_meter": True,
+            "broken_feet_count": 1,
         }
 
-    return {"status": "broken", "sequence": seq, "meter_ids": []}
+    if multi_foot_counts:
+        min_broken = min(multi_foot_counts)
+        return {
+            "status": "broken",
+            "sequence": seq,
+            "meter_ids": [],
+            "belongs_to_meter": False,
+            "broken_feet_count": min_broken,
+            "break_reason": "multi_tafeelah",
+            "note": "الشطر مكسور في أكثر من تفعيلة ولا يتبع أي بحر من البحور الستة عشر",
+        }
+
+    return {
+        "status": "broken",
+        "sequence": seq,
+        "meter_ids": [],
+        "belongs_to_meter": False,
+        "broken_feet_count": None,
+        "break_reason": "no_matching_meter",
+        "note": "الوزن بعيد عن جميع البحور الستة عشر ولا يتبع أي بحر",
+    }
