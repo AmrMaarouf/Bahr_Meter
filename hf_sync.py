@@ -25,6 +25,7 @@ ROOT = Path(__file__).resolve().parent
 CORE_DATASET_CONFIGS = [
     ("lookup", "Final_Data/Ashaar_lookup.parquet", True),
     ("no_lookup", "First_Phase/Amr/no_lookup_dataset.parquet", False),
+    ("training_dataset", "Final_Data/training_dataset.parquet", False),
     ("tafeelah", "Final_Data/Ashaar_tafeelah_clean.parquet", False),
     ("ardui", "Final_Data/Ashaar_ardui.parquet", False),
     ("meters_guide", "Final_Data/Guides/meters_guide.parquet", False),
@@ -89,6 +90,7 @@ Official dataset repository linked with [{GITHUB_URL}]({GITHUB_URL}).
 |---|---|---|
 | `lookup` *(default)* | `Final_Data/Ashaar_lookup.parquet` | Unified deduplicated 3-source classical poetry lookup (`2,371,254` bayts, 16 classical meters `1..16`, `Grounding.py` normalized, `eff_cov`, `all_words_marked`, zero meter conflicts) |
 | `no_lookup` | `First_Phase/Amr/no_lookup_dataset.parquet` | Pure poetry outside lookup with `eff_cov >= 0.80` & `all_words_marked=True` (`12,747` bayts from no-meter, non-16-meter Fusha & meter-conflicting verses) |
+| `training_dataset` | `Final_Data/training_dataset.parquet` | 6-column diacritization training dataset (`79,865` bayts from `no_lookup` + `lookup` with `eff_cov > 0.85`): raw, Salah rule-based diacritized, and final diacritized hemistichs |
 | `tafeelah` | `Final_Data/Ashaar_tafeelah_clean.parquet` | Binary prosodic bit sequences mapped to meters, feet (`tafeelah`), and tam/majzou indicator (`885` sequences) |
 | `ardui` | `Final_Data/Ashaar_ardui.parquet` | Arudi writing & 0/1 scansion pattern alignment samples (`100` rows) |
 | `meters_guide` | `Final_Data/Guides/meters_guide.parquet` | Canonical 16 classical meters (`meter_id: 1..16`, `meter_en`, `meter_ar`) |
