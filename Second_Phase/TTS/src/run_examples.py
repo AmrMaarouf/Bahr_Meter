@@ -16,16 +16,16 @@ import sys
 import time
 from pathlib import Path
 
-AMR_DIR = Path(__file__).resolve().parent
-if str(AMR_DIR) not in sys.path:
-    sys.path.insert(0, str(AMR_DIR))
+TTS_SRC = Path(__file__).resolve().parent
+if str(TTS_SRC) not in sys.path:
+    sys.path.insert(0, str(TTS_SRC))
 
 from bahr_pipeline import BahrEngine, BahrSession, REPO_ROOT  # noqa: E402
 import llm_analyzer  # noqa: E402
 import tts_engine  # noqa: E402
 
 
-OUT_DIR = AMR_DIR / "examples_audio"
+OUT_DIR = TTS_SRC.parent / "examples_audio"
 SUMMARY_PATH = OUT_DIR / "examples_summary.json"
 
 

@@ -20,7 +20,7 @@ from pathlib import Path
 import pandas as pd
 
 _HERE = Path(__file__).resolve().parent
-_REPO_ROOT = _HERE.parent.parent
+_REPO_ROOT = _HERE.parents[2]
 _SALAH_DIR = _REPO_ROOT / "Second_Phase" / "ASR" / "Salah"
 _ASR_DIR = _REPO_ROOT / "Second_Phase" / "ASR"
 

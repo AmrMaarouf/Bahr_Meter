@@ -33,7 +33,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Optional
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
+REPO_ROOT = Path(__file__).resolve().parents[3]
 _SALAH_DIR = REPO_ROOT / "Second_Phase" / "ASR" / "Salah"
 _ASR_DIR = REPO_ROOT / "Second_Phase" / "ASR"
 _ROAA_SRC = REPO_ROOT / "Second_Phase" / "Roaa" / "src"
@@ -758,7 +758,7 @@ class BahrSession:
     ) -> Optional[Path]:
         if not generate_tts:
             return None
-        out_dir = Path(tts_out_dir or (Path(__file__).resolve().parent / "examples_audio"))
+        out_dir = Path(tts_out_dir or (Path(__file__).resolve().parents[1] / "examples_audio"))
         return self.engine.synthesize_tts(
             schema=schema,
             out_dir=out_dir,
@@ -809,7 +809,7 @@ def main() -> None:
     parser.add_argument("--shatr1", type=str, default=None, help="First shatr text")
     parser.add_argument("--shatr2", type=str, default=None, help="Second shatr text")
     parser.add_argument("--audio", type=str, default=None, help="Path to audio file for Whisper ASR")
-    parser.add_argument("--tts-dir", type=str, default=str(Path(__file__).resolve().parent / "examples_audio"))
+    parser.add_argument("--tts-dir", type=str, default=str(Path(__file__).resolve().parents[1] / "examples_audio"))
     parser.add_argument("--no-tts", action="store_true", help="Disable Gemini TTS audio generation")
     parser.add_argument("--no-llm", action="store_true", help="Disable live Gemini LLM calls")
     parser.add_argument("--max-rows", type=int, default=None, help="Optional cap on lookup rows")

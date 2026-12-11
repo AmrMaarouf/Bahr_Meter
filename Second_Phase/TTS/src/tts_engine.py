@@ -261,7 +261,7 @@ GREETING_TEXT_TTS = (
     "وَحَتَّى لَوْ فِيه تَفْعِيلَة مَكْسُورَة هَقْتَرِح عَلَيْك كَلِمَات تِظْبُطِ الْوَزْنَ وَتِحَافِظ عَلَى الْمَعْنَى."
 )
 
-EPISODE_OUTRO_TTS = "هَا، عِنْدَك أَبْيَات تَانِي حَابِّب نِشُوفْهَا سَوَا؟"
+EPISODE_OUTRO_TTS = "هَا، عِنْدَك أَبْيَات تَانِي حَابِّب نِشُوفْهَا سَوَا؟ قُولِّي."
 
 REPLY_STYLE = (
     "شاب مصري من القاهرة بيتكلم باللهجة المصرية القاهرية الطبيعية، "
@@ -740,6 +740,7 @@ async def respond_with_tts(
             outro_audio = await _tts(client, outro_text, REPLY_STYLE, voice)
             audio = audio + AudioSegment.silent(700) + outro_audio
 
+    audio = audio + AudioSegment.silent(400)
     export_kwargs = {"format": ext}
     if ext == "mp3":
         export_kwargs["bitrate"] = "192k"

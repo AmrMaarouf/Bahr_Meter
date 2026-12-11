@@ -5,11 +5,11 @@ from pathlib import Path
 import pandas as pd
 
 _TESTS_DIR = Path(__file__).resolve().parent
-_AMR_DIR = _TESTS_DIR.parent
-_REPO_ROOT = _AMR_DIR.parent.parent
+_TTS_SRC = _TESTS_DIR.parent / "src"
+_REPO_ROOT = _TESTS_DIR.parents[2]
 _SALAH_DIR = _REPO_ROOT / "Second_Phase" / "ASR" / "Salah"
 
-for _p in (str(_AMR_DIR), str(_SALAH_DIR), str(_REPO_ROOT / "Second_Phase" / "ASR")):
+for _p in (str(_TTS_SRC), str(_SALAH_DIR), str(_REPO_ROOT / "Second_Phase" / "ASR")):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 

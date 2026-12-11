@@ -10,10 +10,10 @@ from pathlib import Path
 import pandas as pd
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
-AMR_DIR = Path(__file__).resolve().parents[1]
+TTS_SRC = REPO_ROOT / "Second_Phase" / "TTS" / "src"
 ROAA_SRC = REPO_ROOT / "Second_Phase" / "Roaa" / "src"
 
-for _p in (str(AMR_DIR), str(ROAA_SRC), str(REPO_ROOT)):
+for _p in (str(TTS_SRC), str(ROAA_SRC), str(REPO_ROOT)):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
