@@ -1,0 +1,27 @@
+﻿name: bahr-meter
+
+services:
+  grounding:
+    image: janamahmoudelh/bahr-meter:asr-v1
+
+  lookup:
+    image: janamahmoudelh/bahr-meter:lookup-v1
+    environment:
+      HF_TOKEN: ${HF_TOKEN:-}
+      LIVE_HF_TEST: ${LIVE_HF_TEST:-0}
+    volumes:
+      - hf_cache:/app/hf_cache
+
+  tts:
+    image: janamahmoudelh/bahr-meter:tts-v1
+    environment:
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      TTS_VOICE: ${TTS_VOICE:-Charon}
+      TTS_OUT_DIR: /app/tts_out
+      LIVE_TTS_TEST: ${LIVE_TTS_TEST:-0}
+    volumes:
+      - tts_output:/app/tts_out
+
+volumes:
+  hf_cache:
+  tts_output:

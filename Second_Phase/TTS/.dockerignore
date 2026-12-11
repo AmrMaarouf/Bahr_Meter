@@ -4,3 +4,13 @@ __pycache__/
 example/
 tts_out/
 .env
+**/__pycache__/
+*.pyo
+.pytest_cache/
+.ipynb_checkpoints/
+.git/
+.venv/
+venv/
+.env.*
+!.env.example
+bla7/

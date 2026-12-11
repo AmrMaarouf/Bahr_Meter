@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.ipynb_checkpoints/
+.git/
+.venv/
+venv/
+.env
+.env.*
+!.env.example
+*.ipynb
+**/__pycache__/
+*.pyo

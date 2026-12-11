@@ -1,0 +1,6 @@
+faster-whisper
+rapidfuzz
+pandas
+numpy
+pyarrow
+huggingface-hub
