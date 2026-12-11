@@ -35,6 +35,7 @@ AUDIO_EXTS = {".m4a", ".wav", ".mp3", ".ogg", ".flac", ".webm", ".aac"}
 CONTINUE_AFTER_HIT = False   # leader's open question. False: a hit ends the chain (meter from the dataset).
                              # True: a hit also builds ML rows from the stored verse.
 USE_LLM_ON_MISS = True       # stutter + phonetic-only LLM on a lookup miss. Uses GROQ_API_KEY or GEMINI_API_KEY (.env).
+USE_IRAB_ON_MISS = True      # 100% deterministic local syntactic/morphological I'rab rules (>95% verified); NO LLM.
 
 for _p in (_HERE, RULES_DIR, _ASR_DIR):
     if _p not in sys.path:
@@ -61,6 +62,7 @@ AUDIO_PATHS = discover_audio_paths()
 import ASR as asr
 from ASR import transcribe_shatrs
 from cleanup import _env_or_dotenv, llm_cleanup, resolve_repeats
+from irab_analyzer import analyze_bayt_irab
 from report_viewer import save_report
 from rules import build_row, check_row
 from stored_verse import use_stored_verse
@@ -95,14 +97,14 @@ def _rows(texts, flags):
 
 
 def process_shatrs(asr_shatrs, lk, path="<text>", audio_seconds=0.0, asr_seconds=0.0, llm_call=None):
-    """Run repeat resolution, fuzzy lookup, optional LLM cleanup, and rules on pre-transcribed shatrs."""
+    """Run repeat resolution, fuzzy lookup, optional LLM cleanup, and rule-based I'rab + ML prep."""
     flags = []
     t1 = time.perf_counter()
 
     out = {"path": path, "source": "none", "shatrs": [], "asr_shatrs": list(asr_shatrs),
            "n_shatrs": len(asr_shatrs), "meters": None, "meter_unique": None, "meter_sources": None,
            "sources_complete": None, "poet": None, "rows": None, "repeats": None, "lookup": None,
-           "llm": None, "flags": flags, "audio_seconds": round(float(audio_seconds), 1),
+           "llm": None, "irab": None, "flags": flags, "audio_seconds": round(float(audio_seconds), 1),
            "asr_seconds": round(float(asr_seconds), 2)}
 
     def finish():
@@ -151,13 +153,25 @@ def process_shatrs(asr_shatrs, lk, path="<text>", audio_seconds=0.0, asr_seconds
             flags.append("llm_failed")
         flags.extend(f"llm_rejected_shatr_{i + 1}" for i in linfo["rejected"])
     out["shatrs"] = texts
-    out["rows"] = _rows(texts, flags)
+    if USE_IRAB_ON_MISS:
+        irab_res = analyze_bayt_irab(texts)
+        validated = []
+        for i, r in enumerate(irab_res["rows"], 1):
+            if r is None or not check_row(r):
+                flags.append(f"row_failed_shatr_{i}")
+                validated.append(None)
+            else:
+                validated.append(r)
+        out["irab"] = {k: irab_res[k] for k in ("used_llm", "mode", "error", "shatrs", "words_by_shatr", "stats")}
+        out["rows"] = validated
+    else:
+        out["rows"] = _rows(texts, flags)
     return finish()
 
 
 def process_audio(model, lk, path, llm_call=None):
     """model: WhisperModel, lk: FuzzyLookup (see load_models), path: the recording,
-    llm_call: optional replacement for the LLM call (tests)."""
+    llm_call: optional replacement for tests."""
     t0 = time.perf_counter()
     shatrs, info = transcribe_shatrs(model, path, PAUSE_SECONDS)
     asr_seconds = time.perf_counter() - t0

@@ -55,8 +55,17 @@ class TestRules(unittest.TestCase):
         self.assertEqual(res["state"], ["predict", "predict"])
 
     def test_new_fixed_words_with_prefixes(self):
-        res = rules.prepare_shatr("وسوف وليس هذا")
-        self.assertEqual(rules.render(res), "وَسَوْفَ وَلَيْسَ هَذَا")
+        res = rules.prepare_shatr("وسوف وليس هذا وفيها مستقيل")
+        rendered = rules.render(res)
+        self.assertIn("وَسَوْفَ وَلَيْسَ هَذَا", rendered)
+        self.assertIn("وَفِيهَا", rendered)
+        self.assertIn("مُسْتَق", rendered)
+        # suffix -ها & before final ى & مستـ
+        res2 = rules.prepare_shatr("بيتها سلمى مستحيل")
+        r2 = rules.render(res2)
+        self.assertIn("هَ", r2)
+        self.assertIn("مَى", r2)
+        self.assertIn("مُسْتَ", r2)
 
 
 if __name__ == "__main__":

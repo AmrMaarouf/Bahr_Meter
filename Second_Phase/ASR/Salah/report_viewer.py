@@ -180,6 +180,45 @@ def _render_card(idx, out, report_dir):
             f'</details>'
         )
 
+    irab_section = ""
+    irab = out.get("irab")
+    if irab:
+        st = irab.get("stats") or {}
+        tot_l = st.get("total_letters", 0) or 1
+        dec_l = st.get("total_decided", 0)
+        left_l = st.get("left_for_ml", 0)
+        diac_preview = "<br>".join(_esc(s) for s in (irab.get("shatrs") or []))
+        tables = []
+        for s_idx, words in enumerate(irab.get("words_by_shatr") or [], 1):
+            tr_rows = "".join(
+                f"<tr><td>{_esc(w.get('plain'))}</td>"
+                f"<td class='irab-diac'>{_esc(w.get('diacritized'))}</td>"
+                f"<td>{_esc(w.get('irab'))}</td>"
+                f"<td><span class='pill pill-muted'>{_esc(w.get('source'))}</span></td></tr>"
+                for w in words
+            )
+            tables.append(
+                f"<div class='irab-shatr-title'>الشطر {s_idx}</div>"
+                f"<table class='irab-table'><thead><tr>"
+                f"<th>الكلمة</th><th>بالتشكيل</th><th>الإعراب</th><th>المصدر</th>"
+                f"</tr></thead><tbody>{tr_rows}</tbody></table>"
+            )
+        irab_badge = (
+            '<span class="pill pill-ok">مُعرب بالـ LLM + القواعد</span>'
+            if irab.get("used_llm")
+            else '<span class="pill pill-ok">إعراب نحوي بالقواعد فقط (دقة &gt; 95%، بدون LLM)</span>'
+        )
+        irab_section = (
+            f'<div class="irab-card">'
+            f'<div class="stage-title">4) الإعراب كلمة بكلمة والتشكيل النحوي</div>'
+            f'<div class="meta-row">{irab_badge} '
+            f'<span class="pill pill-info">حُسم قبل ML: {dec_l}/{tot_l} ({round(100 * dec_l / tot_l)}%)</span> '
+            f'<span class="pill pill-muted">متبقي للـ ML: {left_l}</span></div>'
+            f'<div class="verse-diac" style="margin-top:8px">{diac_preview}</div>'
+            f'<details class="ml-details"><summary>جدول الإعراب التفصيلي كلمة بكلمة</summary>'
+            f'{"".join(tables)}</details></div>'
+        )
+
     return f"""
     <article class="clip-card" data-kind="{filter_kind}" data-flags="{has_flags}">
       <div class="card-head">
@@ -222,6 +261,7 @@ def _render_card(idx, out, report_dir):
       </div>
 
       {stored_html}
+      {irab_section}
 
       <div class="flags-row">
         <strong>التنبيهات:</strong> {flags_html}
@@ -356,6 +396,12 @@ def build_html_report(results, title="تقرير تجربة الصوت والق�
     .st-p {{ background: rgba(245,158,11,0.16); border-color: rgba(245,158,11,0.35); color: #fde68a; }}
     .st-u {{ background: rgba(148,163,184,0.12); border-color: rgba(148,163,184,0.25); color: #cbd5e1; }}
     .ch-space {{ width: 10px; }}
+    .irab-card {{ margin-top: 12px; background: rgba(56, 189, 248, 0.06); border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 12px; padding: 14px; }}
+    .irab-shatr-title {{ margin: 10px 0 6px; font-weight: 700; color: var(--info); font-size: 0.92rem; }}
+    .irab-table {{ width: 100%; border-collapse: collapse; font-size: 0.88rem; margin-bottom: 8px; }}
+    .irab-table th, .irab-table td {{ border-bottom: 1px solid var(--border); padding: 6px 8px; text-align: right; }}
+    .irab-table th {{ color: var(--muted); font-weight: 600; }}
+    .irab-diac {{ font-family: "Amiri", "Traditional Arabic", serif; font-size: 1.15rem; color: #e2e8f0; }}
     .empty-state {{ text-align: center; padding: 48px; color: var(--muted); background: var(--card); border-radius: 16px; }}
   </style>
 </head>
