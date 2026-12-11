@@ -29,7 +29,6 @@ PARQUET_PATH = (
     or (_REPO_PARQUET if os.path.exists(_REPO_PARQUET) else r"D:\NLP Project\Ashaar_lookup.parquet")
 )
 TEXT_COLUMN = "shatr_1"
-ML_OUTPUT_PATH = os.path.join(_HERE, "test_results", "ml_rows.parquet")   # where `build` writes the rows for the ML model
 # learned-word table written by learn_words.py (sits next to this file, so it travels with the repo)
 LEARNED_PATH = os.path.join(_HERE, "learned_words.json")
 
@@ -892,49 +891,6 @@ def check_row(row):
     return True
 
 
-def build_dataset(df, columns=("shatr_1", "shatr_2"), training=True):
-    """Build the rows for every shatr in the given columns. Returns a DataFrame."""
-    import pandas as pd
-
-    cols = {k: [] for k in ("src_index", "half", "text", "known", "state", "target", "n_overrides")}
-    skipped = 0
-    for half, col in enumerate(columns, start=1):
-        for src_index, text in zip(df.index, df[col]):
-            row = build_row(text, training=training) if isinstance(text, str) else None
-            if row is None or not check_row(row):
-                skipped += 1
-                continue
-            cols["src_index"].append(src_index)
-            cols["half"].append(half)
-            for k in ("text", "known", "state"):
-                cols[k].append(row[k])
-            if training:
-                cols["target"].append(row["target"])
-                cols["n_overrides"].append(row["n_overrides"])
-    if not training:
-        del cols["target"], cols["n_overrides"]
-    res = pd.DataFrame(cols)
-    print(f"rows built: {len(res)}   skipped (empty / could not align): {skipped}")
-    if training and len(res):
-        n_letters = res["text"].str.len().sum()
-        print(f"target positions changed to follow the rules: {res['n_overrides'].sum()} "
-              f"of {n_letters} ({100 * res['n_overrides'].sum() / n_letters:.2f}%)")
-    return res
-
-
-def _main_build():
-    import pandas as pd
-
-    src = sys.argv[2] if len(sys.argv) > 2 else PARQUET_PATH
-    dst = sys.argv[3] if len(sys.argv) > 3 else ML_OUTPUT_PATH
-    print(f"reading {src} ...")
-    df = pd.read_parquet(src, columns=["shatr_1", "shatr_2"])
-    res = build_dataset(df, ("shatr_1", "shatr_2"), training=True)
-    res.to_parquet(dst, index=False)
-    print(f"written to {dst}")
-    print(res.head(3).to_string())
-
-
 def _main_eval():
     import pandas as pd
 
@@ -954,7 +910,4 @@ def _main_eval():
 
 
 if __name__ == "__main__":
-    if len(sys.argv) > 1 and sys.argv[1] == "build":
-        _main_build()
-    else:
-        _main_eval()
+    _main_eval()
