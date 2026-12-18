@@ -1,6 +1,39 @@
-name: bahr-meter
+﻿name: bahr-meter
 
 services:
+  api:
+    build:
+      context: .
+      dockerfile: Second_Phase/TTS/Dockerfile.api
+    image: bahr-api:v2
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      BAHR_API_KEY: ${BAHR_API_KEY:?API key required}
+      HF_TOKEN: ${HF_TOKEN:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      TTS_VOICE: ${TTS_VOICE:-Charon}
+      BAHR_GPU_URL: ${BAHR_GPU_URL:-}
+      BAHR_GPU_API_KEY: ${BAHR_GPU_API_KEY:-}
+    volumes:
+      - hf_cache:/app/hf_cache
+      - tts_output:/app/tts_out
+      - ./Final_Data:/app/Final_Data:ro
+    restart: unless-stopped
+
+  worker:
+    image: bahr-api:v2
+    command: ["uvicorn", "gpu_api:app", "--app-dir", "Second_Phase/TTS/src", "--host", "0.0.0.0", "--port", "8001"]
+    ports:
+      - "127.0.0.1:8001:8001"
+    environment:
+      BAHR_GPU_API_KEY: ${BAHR_GPU_API_KEY:-}
+      BAHR_WORKER_DEVICE: cpu
+      HF_TOKEN: ${HF_TOKEN:-}
+    volumes:
+      - hf_cache:/app/hf_cache
+    restart: unless-stopped
+
   lookup:
     build:
       context: ./Second_Phase/Roaa

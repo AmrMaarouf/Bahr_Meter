@@ -1,0 +1,10 @@
+.git
+**/.env
+**/.env.*
+**/*.pem
+**/__pycache__
+**/.venv
+**/.cache
+Final_Data/
+First_Phase/
+Original_data/

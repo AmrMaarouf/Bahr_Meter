@@ -225,8 +225,20 @@ class BahrEngine:
         import ASR as salah_asr
         from cleanup import resolve_repeats
 
-        raw_shatrs, _, _ = salah_asr.transcribe_shatrs(self.asr_model, str(audio_path))
-        cleaned_shatrs, _ = resolve_repeats(raw_shatrs)
+        asr_result = salah_asr.transcribe_shatrs(
+            self.asr_model, str(audio_path)
+        )
+
+        raw_shatrs = asr_result[0]
+
+        cleaned_shatrs = [
+            str(item.get("text", "") if isinstance(item, dict) else item).strip()
+            for item in raw_shatrs
+        ]
+
+        cleaned_shatrs = [
+            text for text in cleaned_shatrs if text
+        ]
         if len(cleaned_shatrs) >= 2:
             return cleaned_shatrs[0], cleaned_shatrs[1]
         if len(cleaned_shatrs) == 1:

@@ -1,0 +1,36 @@
+FROM python:3.11-slim
+
+WORKDIR /app
+
+ENV PYTHONUNBUFFERED=1
+ENV PYTHONDONTWRITEBYTECODE=1
+ENV TTS_OUT_DIR=/app/tts_out
+ENV HF_HOME=/app/hf_cache
+
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends ffmpeg libgomp1 && \
+    rm -rf /var/lib/apt/lists/*
+
+COPY Second_Phase/ASR/requirements.txt /tmp/asr.txt
+COPY Second_Phase/Roaa/requirements.txt /tmp/roaa.txt
+COPY Second_Phase/TTS/requirements.txt /tmp/tts.txt
+
+RUN pip install --no-cache-dir torch \
+    --index-url https://download.pytorch.org/whl/cpu
+
+RUN pip install --no-cache-dir \
+    -r /tmp/asr.txt \
+    -r /tmp/roaa.txt \
+    -r /tmp/tts.txt \
+    numpy==2.2.6 \
+    pyarabic==0.6.15 \
+    scikit-learn==1.7.2 \
+    tqdm fastapi uvicorn
+
+COPY Second_Phase/ ./Second_Phase/
+
+RUN mkdir -p /app/tts_out /app/hf_cache
+
+EXPOSE 8000
+
+CMD ["uvicorn", "api:app", "--app-dir", "Second_Phase/TTS/src", "--host", "0.0.0.0", "--port", "8000", "--workers", "1"]
