@@ -1,0 +1,1102 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>وزن البحور — لوحة العرض التراثية ومراحل التحليل</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --burgundy-deep: #240509;
+    --burgundy: #4A0E17;
+    --burgundy-mid: #681722;
+    --gold: #C9A25B;
+    --gold-bright: #E5C77B;
+    --parchment: #F3E4BE;
+    --parchment-mid: #E7D1A1;
+    --parchment-dark: #D2B57B;
+    --ink: #2C1810;
+    --ink-soft: #5A3A28;
+    --crimson: #8F1D24;
+    --emerald: #1F5B3D;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Cairo', 'Segoe UI', Tahoma, sans-serif;
+    color: var(--ink);
+    min-height: 100vh;
+    background-color: var(--burgundy-deep);
+    background-image:
+      radial-gradient(circle at 20% 20%, rgba(201,162,91,0.12), transparent 40%),
+      radial-gradient(circle at 80% 80%, rgba(201,162,91,0.10), transparent 40%),
+      repeating-linear-gradient(45deg, rgba(104,23,34,0.35) 0 14px, rgba(36,5,9,0.35) 14px 28px);
+    padding: 16px;
+    overflow-x: hidden;
+  }
+
+  /* Ornate Oriental Carpet Outer Frame */
+  .carpet-frame {
+    position: relative;
+    max-width: 1480px;
+    margin: 0 auto;
+    border-radius: 16px;
+    padding: 18px;
+    background: linear-gradient(145deg, #5c131d 0%, #3a0910 50%, #4e1018 100%);
+    border: 3px solid var(--gold);
+    box-shadow: 0 24px 60px rgba(0,0,0,0.65), inset 0 0 0 6px #28060b, inset 0 0 0 8px rgba(201,162,91,0.55);
+  }
+
+  .inner-parchment {
+    position: relative;
+    background:
+      radial-gradient(ellipse at top left, rgba(255,248,225,0.6), transparent 55%),
+      radial-gradient(ellipse at bottom right, rgba(182,138,76,0.32), transparent 55%),
+      linear-gradient(160deg, #F6E9C8 0%, #EFE0B8 48%, #E2C994 100%);
+    border-radius: 10px;
+    border: 2px solid #9D7A42;
+    padding: 18px 22px 20px;
+    overflow: hidden;
+    min-height: calc(100vh - 72px);
+    box-shadow: inset 0 0 55px rgba(92,58,28,0.28);
+  }
+
+  /* Faint classical Arabic calligraphy scattered in background */
+  .bg-verses {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 0;
+  }
+  .bg-verse {
+    position: absolute;
+    font-family: 'Amiri', Georgia, serif;
+    color: rgba(88, 52, 24, 0.085);
+    white-space: nowrap;
+    user-select: none;
+    letter-spacing: 0.5px;
+  }
+
+  /* Vintage Rose SVG Corner Ornaments */
+  .corner-rose {
+    position: absolute;
+    width: 110px;
+    height: 110px;
+    opacity: 0.24;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .corner-rose.tr { top: -8px; right: -8px; transform: rotate(90deg); }
+  .corner-rose.tl { top: -8px; left: -8px; }
+  .corner-rose.br { bottom: -8px; right: -8px; transform: rotate(180deg); }
+  .corner-rose.bl { bottom: -8px; left: -8px; transform: rotate(-90deg); }
+
+  .content { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 14px; }
+
+  /* Header */
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    border-bottom: 2px double rgba(138, 92, 42, 0.45);
+    padding-bottom: 12px;
+  }
+  .brand { display: flex; align-items: center; gap: 14px; }
+  .brand-seal {
+    width: 52px; height: 52px;
+    border-radius: 50%;
+    background: radial-gradient(circle, var(--burgundy-mid), var(--burgundy-deep));
+    border: 2px solid var(--gold);
+    display: grid; place-items: center;
+    color: var(--gold-bright);
+    font-family: 'Amiri', serif;
+    font-size: 24px;
+    box-shadow: 0 4px 12px rgba(36,5,9,0.4);
+  }
+  .brand h1 {
+    font-family: 'Amiri', serif;
+    font-size: 32px;
+    line-height: 1.1;
+    color: var(--burgundy);
+    text-shadow: 0 1px 0 rgba(255,255,255,0.6);
+  }
+  .brand p { font-size: 12.5px; color: var(--ink-soft); }
+
+  .header-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 5px 11px;
+    border-radius: 999px;
+    font-size: 12px; font-weight: 700;
+    background: rgba(255,248,229,0.85);
+    border: 1px solid #B59254;
+    color: var(--ink);
+  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #999; }
+  .dot.ok { background: #1e9e5a; box-shadow: 0 0 8px rgba(30,158,90,0.7); }
+  .dot.warn { background: #d97706; }
+  .dot.err { background: #b91c1c; }
+
+  .btn {
+    border: 1.5px solid var(--gold);
+    background: linear-gradient(180deg, var(--burgundy-mid), var(--burgundy));
+    color: #FCEFC7;
+    padding: 7px 14px;
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.12s, box-shadow 0.15s;
+    box-shadow: 0 3px 8px rgba(36,5,9,0.3);
+  }
+  .btn:hover { transform: translateY(-1px); box-shadow: 0 5px 14px rgba(36,5,9,0.4); }
+  .btn.ghost {
+    background: rgba(255,248,225,0.75);
+    color: var(--burgundy);
+    border-color: #9A7539;
+    box-shadow: none;
+  }
+  .btn.rec-active {
+    background: linear-gradient(180deg, #dc2626, #991b1b);
+    border-color: #fde68a;
+    color: #fff;
+    animation: pulseRing 1.1s infinite;
+  }
+
+  /* 4-Step Antique Pipeline Ribbon */
+  .ribbon {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+  }
+  .step-pill {
+    position: relative;
+    background: rgba(255, 248, 226, 0.72);
+    border: 1.5px solid #B89352;
+    border-radius: 10px;
+    padding: 10px 12px;
+    display: flex; align-items: center; gap: 10px;
+    transition: all 0.35s ease;
+    opacity: 0.72;
+  }
+  .step-pill .num {
+    width: 32px; height: 32px; border-radius: 50%;
+    background: #DFC58D; color: var(--ink);
+    display: grid; place-items: center;
+    font-weight: 800; font-size: 14px; flex-shrink: 0;
+    border: 1.5px solid #967038;
+  }
+  .step-pill .lbl { font-size: 13px; font-weight: 800; color: var(--ink); }
+  .step-pill .sub { font-size: 11px; color: var(--ink-soft); }
+  .step-pill.active {
+    opacity: 1;
+    background: linear-gradient(135deg, #FFF7DF, #F0D99E);
+    border-color: var(--burgundy);
+    box-shadow: 0 6px 18px rgba(74,14,23,0.22), inset 0 0 0 1px rgba(201,162,91,0.8);
+    transform: translateY(-2px);
+  }
+  .step-pill.active .num {
+    background: var(--burgundy);
+    color: var(--gold-bright);
+    border-color: var(--gold);
+    animation: pulseRing 1.4s infinite;
+  }
+  .step-pill.done {
+    opacity: 1;
+    background: rgba(226, 240, 225, 0.85);
+    border-color: var(--emerald);
+  }
+  .step-pill.done .num {
+    background: var(--emerald);
+    color: #fff;
+    border-color: #14402a;
+  }
+  @keyframes pulseRing {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(143,29,36,0.45); }
+    50% { box-shadow: 0 0 0 7px rgba(143,29,36,0); }
+  }
+
+  /* Main 3-Column Stage */
+  .stage-grid {
+    display: grid;
+    grid-template-columns: 1.35fr 0.9fr;
+    gap: 16px;
+    align-items: stretch;
+  }
+
+  /* Center Torn Manuscript Letter Card */
+  .manuscript {
+    position: relative;
+    background:
+      linear-gradient(180deg, rgba(255,250,234,0.94), rgba(242,223,178,0.94));
+    border: 1.5px solid #A88246;
+    border-radius: 6px;
+    padding: 20px 26px 22px;
+    box-shadow: 0 12px 28px rgba(44,24,16,0.22), inset 0 0 38px rgba(130,86,34,0.18);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    /* subtle torn-paper mask corners */
+    clip-path: polygon(0% 1.2%, 3% 0%, 14% 0.8%, 27% 0.1%, 41% 0.9%, 56% 0%, 71% 0.7%, 86% 0.1%, 97% 0.9%, 100% 0%, 99.4% 25%, 100% 50%, 99.5% 75%, 100% 99%, 94% 100%, 78% 99.1%, 63% 100%, 44% 99.2%, 28% 100%, 12% 99.3%, 0% 100%, 0.5% 72%, 0% 44%, 0.6% 20%);
+  }
+  .ms-head {
+    display: flex; justify-content: space-between; align-items: center;
+    border-bottom: 1px dashed rgba(130,86,34,0.45);
+    padding-bottom: 8px;
+  }
+  .ms-title {
+    font-family: 'Amiri', serif;
+    font-size: 21px; font-weight: 700; color: var(--burgundy);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .ms-status {
+    font-size: 12px; font-weight: 700; color: var(--ink-soft);
+    background: rgba(201,162,91,0.25);
+    padding: 3px 10px; border-radius: 999px;
+  }
+
+  .verse-box {
+    position: relative;
+    min-height: 128px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    padding: 16px 18px;
+    background: rgba(255,252,242,0.55);
+    border: 1px solid rgba(154,117,57,0.35);
+    border-radius: 8px;
+  }
+  .verse-text {
+    font-family: 'Amiri', Georgia, serif;
+    font-size: clamp(24px, 2.5vw, 34px);
+    line-height: 1.95;
+    color: var(--ink);
+    white-space: pre-line;
+    direction: rtl;
+  }
+  .diac-mark { color: var(--crimson); font-weight: 700; transition: color 0.35s; }
+  .diac-ml { color: var(--emerald); font-weight: 700; }
+  .quill-cursor {
+    display: inline-block;
+    margin-right: 4px;
+    animation: blink 0.75s step-end infinite;
+    font-size: 26px;
+  }
+  @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+
+  /* Rule-Based & ML comparison strip */
+  .sub-stages {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .sub-card {
+    background: rgba(255,248,228,0.68);
+    border: 1px solid rgba(154,117,57,0.45);
+    border-radius: 8px;
+    padding: 10px 12px;
+    transition: all 0.35s ease;
+  }
+  .sub-card.lit {
+    border-color: var(--burgundy);
+    background: #FFFDF6;
+    box-shadow: 0 5px 14px rgba(74,14,23,0.14);
+  }
+  .sub-card h4 {
+    font-size: 12.5px; color: var(--burgundy); margin-bottom: 4px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .sub-card .sample {
+    font-family: 'Amiri', serif;
+    font-size: 19px; line-height: 1.75; color: var(--ink);
+    min-height: 36px; white-space: pre-line;
+  }
+  .tafeelah-row {
+    display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px;
+  }
+  .chip {
+    font-family: 'Amiri', serif;
+    font-size: 15px;
+    background: linear-gradient(180deg, #5c131d, #3b0a11);
+    color: #FCEFC7;
+    padding: 2px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--gold);
+  }
+  .chip.warn { background: #9a3412; border-color: #fdba74; }
+  .binary-line {
+    font-family: Consolas, monospace;
+    direction: ltr;
+    font-size: 12px;
+    color: var(--ink-soft);
+    margin-top: 6px;
+    background: rgba(201,162,91,0.16);
+    padding: 4px 8px;
+    border-radius: 5px;
+  }
+
+  /* Heritage Library + Bor'i Right Column */
+  .side-col { display: flex; flex-direction: column; gap: 14px; }
+
+  .library-card {
+    position: relative;
+    background: linear-gradient(180deg, #3A1F14 0%, #24120B 100%);
+    border: 2px solid var(--gold);
+    border-radius: 12px;
+    padding: 14px;
+    color: #F6E9C8;
+    box-shadow: 0 12px 26px rgba(0,0,0,0.35), inset 0 0 28px rgba(0,0,0,0.5);
+    overflow: hidden;
+  }
+  .lib-title {
+    font-family: 'Amiri', serif;
+    font-size: 20px; color: var(--gold-bright);
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 10px;
+  }
+  .bookshelf {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    gap: 5px;
+    padding: 10px 8px 0;
+    background: rgba(0,0,0,0.28);
+    border-radius: 8px 8px 0 0;
+    border-bottom: 10px solid #6E3E23;
+    box-shadow: inset 0 12px 24px rgba(0,0,0,0.45);
+  }
+  .book-spine {
+    height: 82px;
+    border-radius: 3px 3px 0 0;
+    border: 1px solid rgba(201,162,91,0.45);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    writing-mode: vertical-rl;
+    font-family: 'Amiri', serif;
+    font-size: 13px;
+    color: #F6E9C8;
+    background: linear-gradient(90deg, #56141d 0%, #731d28 50%, #3d0c13 100%);
+    transition: transform 0.35s ease, box-shadow 0.35s ease, filter 0.3s;
+    position: relative;
+  }
+  .book-spine:nth-child(3n) { background: linear-gradient(90deg, #1b4332 0%, #2d6a4f 50%, #143326 100%); }
+  .book-spine:nth-child(3n+2) { background: linear-gradient(90deg, #3c2a1e 0%, #5c402c 50%, #2b1d14 100%); }
+  .book-spine.scan {
+    transform: translateY(-10px);
+    box-shadow: 0 0 18px rgba(229,199,123,0.95);
+    filter: brightness(1.35);
+    z-index: 2;
+  }
+  .book-spine.found {
+    transform: translateY(-18px) scale(1.06);
+    border-color: #FFE49E;
+    box-shadow: 0 0 26px rgba(255,220,120,0.95);
+    filter: brightness(1.4);
+    z-index: 3;
+  }
+
+  /* Open 3D Book Result Card */
+  .open-book-wrap {
+    perspective: 900px;
+    margin-top: 10px;
+  }
+  .open-book {
+    background: linear-gradient(90deg, #E8D09B 0%, #FBF2DA 47%, #B89352 50%, #FBF2DA 53%, #E4C98E 100%);
+    color: var(--ink);
+    border-radius: 6px;
+    border: 2px solid #8A5E2A;
+    padding: 12px 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    transform: rotateX(12deg) scale(0.96);
+    opacity: 0.45;
+    transition: transform 0.65s cubic-bezier(.22,1,.36,1), opacity 0.45s;
+    box-shadow: 0 10px 22px rgba(0,0,0,0.4);
+    min-height: 112px;
+  }
+  .open-book.opened {
+    transform: rotateX(0deg) scale(1);
+    opacity: 1;
+  }
+  .book-page { display: flex; flex-direction: column; justify-content: center; gap: 4px; }
+  .meter-badge {
+    font-family: 'Amiri', serif;
+    font-size: 28px; font-weight: 700; color: var(--burgundy); line-height: 1.1;
+  }
+  .seal {
+    display: inline-flex; align-items: center; gap: 5px;
+    width: fit-content;
+    padding: 2px 10px; border-radius: 999px;
+    font-size: 12px; font-weight: 700;
+    color: #fff; background: var(--emerald);
+  }
+  .seal.broken { background: var(--crimson); }
+  .meta-line { font-size: 12.5px; color: var(--ink-soft); }
+  .meta-line strong { color: var(--ink); }
+
+  /* Bor'i Mini Stage on Dashboard */
+  .bori-card {
+    position: relative;
+    flex: 1;
+    min-height: 235px;
+    background:
+      radial-gradient(ellipse at 50% 85%, rgba(201,162,91,0.35), transparent 60%),
+      linear-gradient(180deg, #9AD0EE 0%, #D9EFFA 45%, #EDD096 46%, #D7A85E 100%);
+    border: 2px solid var(--gold);
+    border-radius: 12px;
+    overflow: hidden;
+    display: flex; align-items: flex-end; justify-content: center;
+    box-shadow: 0 10px 22px rgba(36,5,9,0.28);
+  }
+  .bori-rug {
+    position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%);
+    width: 190px; height: 22px; border-radius: 50%;
+    background: radial-gradient(ellipse, rgba(74,14,23,0.45), transparent 72%);
+  }
+  .bori-actor {
+    position: relative;
+    width: 175px;
+    height: 175px;
+    display: flex; align-items: flex-end; justify-content: center;
+    transition: transform 0.35s ease;
+    z-index: 2;
+  }
+  .bori-actor img {
+    max-width: 100%; max-height: 100%;
+    object-fit: contain;
+    filter: drop-shadow(0 8px 10px rgba(0,0,0,0.25));
+  }
+  .bori-actor.walking { animation: patrol 7s linear infinite; }
+  .bori-actor.listening { animation: nodGentle 1.2s ease-in-out infinite; }
+  .bori-actor.coffee { animation: sipBob 2.6s ease-in-out infinite; }
+  @keyframes patrol {
+    0%   { transform: translateX(-110px) scaleX(1); }
+    45%  { transform: translateX(110px) scaleX(1); }
+    50%  { transform: translateX(110px) scaleX(-1); }
+    95%  { transform: translateX(-110px) scaleX(-1); }
+    100% { transform: translateX(-110px) scaleX(1); }
+  }
+  @keyframes nodGentle { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+  @keyframes sipBob { 0%,100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(-3px) rotate(-1.5deg); } }
+
+  /* Coffee Steam Wisps */
+  .steam-wrap {
+    position: absolute; top: 38px; left: 48%;
+    display: none; gap: 6px; pointer-events: none; z-index: 4;
+  }
+  .steam-wrap.on { display: flex; }
+  .steam {
+    width: 6px; height: 22px; border-radius: 50%;
+    background: rgba(255,255,255,0.68);
+    filter: blur(2px);
+    animation: riseSteam 2.2s ease-in-out infinite;
+  }
+  .steam:nth-child(2) { animation-delay: 0.6s; }
+  .steam:nth-child(3) { animation-delay: 1.2s; }
+  @keyframes riseSteam {
+    0%   { transform: translateY(8px) scaleX(0.8); opacity: 0; }
+    35%  { opacity: 0.85; }
+    100% { transform: translateY(-32px) scaleX(1.6); opacity: 0; }
+  }
+
+  /* Comic Speech Bubble */
+  .speech-bubble {
+    position: absolute;
+    top: 10px; left: 12px; right: 12px;
+    background: #fff;
+    border: 3px solid #1E130D;
+    border-radius: 18px;
+    padding: 8px 12px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #1E130D;
+    text-align: center;
+    box-shadow: 0 5px 0 rgba(30,19,13,0.18);
+    z-index: 5;
+  }
+  .speech-bubble.poem { font-family: 'Amiri', serif; font-size: 16.5px; line-height: 1.5; }
+  .speech-bubble::after {
+    content: "";
+    position: absolute;
+    bottom: -12px; left: 50%;
+    transform: translateX(-50%);
+    border-width: 12px 10px 0 10px;
+    border-style: solid;
+    border-color: #1E130D transparent transparent transparent;
+  }
+
+  /* Modal */
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.65);
+    display: none; place-items: center; z-index: 50; padding: 16px;
+  }
+  .modal-bg.open { display: grid; }
+  .modal {
+    background: #F6E9C8; border: 3px solid var(--gold); border-radius: 12px;
+    max-width: 460px; width: 100%; padding: 20px; color: var(--ink);
+    box-shadow: 0 20px 50px rgba(0,0,0,0.55);
+  }
+  .modal h3 { font-family: 'Amiri', serif; font-size: 24px; color: var(--burgundy); margin-bottom: 10px; }
+  .field { margin-bottom: 12px; }
+  .field label { display: block; font-size: 12.5px; font-weight: 700; margin-bottom: 4px; }
+  .field input {
+    width: 100%; padding: 8px 10px; border-radius: 7px; border: 1.5px solid #9D7A42;
+    font-family: Consolas, monospace; direction: ltr; font-size: 13px; background: #FFFBF0;
+  }
+  .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; }
+
+  @media (max-width: 1050px) {
+    .ribbon { grid-template-columns: repeat(2, 1fr); }
+    .stage-grid { grid-template-columns: 1fr; }
+    .sub-stages { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="carpet-frame">
+  <div class="inner-parchment">
+    <!-- Scattered famous classical Arabic verses watermark -->
+    <div class="bg-verses">
+      <div class="bg-verse" style="top:6%; left:4%; font-size:30px; transform:rotate(-7deg);">قِفَا نَبْكِ مِنْ ذِكْرَى حَبِيبٍ وَمَنْزِلِ</div>
+      <div class="bg-verse" style="top:22%; right:3%; font-size:26px; transform:rotate(6deg);">أَنَا الَّذِي نَظَرَ الأَعْمَى إِلَى أَدَبِي</div>
+      <div class="bg-verse" style="bottom:20%; left:5%; font-size:28px; transform:rotate(4deg);">وَمَا نَيْلُ الْمَطَالِبِ بِالتَّمَنِّي</div>
+      <div class="bg-verse" style="bottom:7%; right:12%; font-size:27px; transform:rotate(-5deg);">عَلَى قَدْرِ أَهْلِ الْعَزْمِ تَأْتِي الْعَزَائِمُ</div>
+      <div class="bg-verse" style="top:54%; left:36%; font-size:34px; transform:rotate(-11deg);">هَلْ غَادَرَ الشُّعَرَاءُ مِنْ مُتَرَدِّمِ</div>
+    </div>
+
+    <!-- Botanical Ink Rose Corner Ornaments -->
+    <svg class="corner-rose tl" viewBox="0 0 100 100"><path d="M5,5 Q35,10 50,35 Q30,45 15,25 Z M15,45 Q40,40 48,68 Q22,72 15,45 Z M42,10 Q75,18 78,42 Q52,48 42,10 Z" fill="none" stroke="#5A3320" stroke-width="1.8"/><circle cx="38" cy="36" r="10" fill="none" stroke="#8F1D24" stroke-width="2"/><path d="M38,26 C46,26 48,36 38,42 C28,36 30,26 38,26 Z" fill="#8F1D24" opacity="0.5"/></svg>
+    <svg class="corner-rose tr" viewBox="0 0 100 100"><path d="M5,5 Q35,10 50,35 Q30,45 15,25 Z M15,45 Q40,40 48,68 Q22,72 15,45 Z M42,10 Q75,18 78,42 Q52,48 42,10 Z" fill="none" stroke="#5A3320" stroke-width="1.8"/><circle cx="38" cy="36" r="10" fill="none" stroke="#8F1D24" stroke-width="2"/><path d="M38,26 C46,26 48,36 38,42 C28,36 30,26 38,26 Z" fill="#8F1D24" opacity="0.5"/></svg>
+    <svg class="corner-rose bl" viewBox="0 0 100 100"><path d="M5,5 Q35,10 50,35 Q30,45 15,25 Z M15,45 Q40,40 48,68 Q22,72 15,45 Z M42,10 Q75,18 78,42 Q52,48 42,10 Z" fill="none" stroke="#5A3320" stroke-width="1.8"/><circle cx="38" cy="36" r="10" fill="none" stroke="#8F1D24" stroke-width="2"/><path d="M38,26 C46,26 48,36 38,42 C28,36 30,26 38,26 Z" fill="#8F1D24" opacity="0.5"/></svg>
+    <svg class="corner-rose br" viewBox="0 0 100 100"><path d="M5,5 Q35,10 50,35 Q30,45 15,25 Z M15,45 Q40,40 48,68 Q22,72 15,45 Z M42,10 Q75,18 78,42 Q52,48 42,10 Z" fill="none" stroke="#5A3320" stroke-width="1.8"/><circle cx="38" cy="36" r="10" fill="none" stroke="#8F1D24" stroke-width="2"/><path d="M38,26 C46,26 48,36 38,42 C28,36 30,26 38,26 Z" fill="#8F1D24" opacity="0.5"/></svg>
+
+    <div class="content">
+      <!-- Top Header -->
+      <header>
+        <div class="brand">
+          <div class="brand-seal">و</div>
+          <div>
+            <h1>وَزْنُ البُحُور — دِيوانُ الشِّعْرِ والعَرُوض</h1>
+            <p>منصة العرض المباشر لمراحل التحليل — متزامنة لحظياً مع هاتفك ومع سحابة AWS</p>
+          </div>
+        </div>
+        <div class="header-controls">
+          <span class="badge"><i id="dotWs" class="dot"></i><span id="lblWs">جارٍ الاتصال...</span></span>
+          <span class="badge"><i id="dotPhone" class="dot"></i><span id="lblPhone">هواتف متصلة: 0</span></span>
+          <span class="badge"><i id="dotAws" class="dot"></i><span id="lblAws">AWS</span></span>
+          <button class="btn" id="btnRemoteRec" onclick="toggleRemoteRec()" title="اختصار: Space">🎙 ابدأ الكلام (مايك الهاتف)</button>
+          <button class="btn ghost" onclick="runDemo('tawil')">محاكاة: الطويل</button>
+          <button class="btn ghost" onclick="runDemo('kamel')">محاكاة: الكامل</button>
+          <button class="btn ghost" onclick="runDemo('broken')">محاكاة: بيت مكسور</button>
+          <button class="btn" onclick="openModal()">إعدادات الـ API</button>
+        </div>
+      </header>
+
+      <!-- 4-Step Pipeline Ribbon -->
+      <div class="ribbon">
+        <div class="step-pill" id="sp-asr">
+          <div class="num">١</div>
+          <div><div class="lbl">الاستماع والكتابة (ASR)</div><div class="sub">تحويل الصوت لكتابة على المخطوطة</div></div>
+        </div>
+        <div class="step-pill" id="sp-rule">
+          <div class="num">٢</div>
+          <div><div class="lbl">التشكيل القاعدي (Rule-Based)</div><div class="sub">تشكيل أولي بقواعد الصرف واللغة</div></div>
+        </div>
+        <div class="step-pill" id="sp-ml">
+          <div class="num">٣</div>
+          <div><div class="lbl">نموذج الذكاء الاصطناعي (ML)</div><div class="sub">تدقيق التشكيل واستخراج التفعيلات</div></div>
+        </div>
+        <div class="step-pill" id="sp-lib">
+          <div class="num">٤</div>
+          <div><div class="lbl">مكتبة البحور الشعرية</div><div class="sub">مطابقة الوزن وإخراج المخطوطة</div></div>
+        </div>
+      </div>
+
+      <!-- Main Stage -->
+      <div class="stage-grid">
+        <!-- Center Aged Manuscript Letter -->
+        <section class="manuscript">
+          <div class="ms-head">
+            <div class="ms-title">📜 المخطوطة الشعرية الحية</div>
+            <div class="ms-status" id="msStatus">في انتظار صوتك...</div>
+          </div>
+
+          <div class="verse-box">
+            <div class="verse-text" id="mainVerse">تحدَّث في هاتفك يا صاحِ، وسأُدوِّنُ أبياتَكِ هُنا حرفاً بحرف...</div>
+          </div>
+
+          <div id="confirmBanner" style="display:none; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; background:linear-gradient(135deg,#4A0E17,#6B1823); border:2px solid var(--gold); border-radius:10px; padding:10px 14px; color:#FCEFC7; box-shadow:0 6px 14px rgba(0,0,0,0.22);">
+            <span style="font-weight:700; font-size:14px;">🎙 برعي ينصت لإجابتك — قل «آه» أو «لأ» بصوتك (أو اختر من هنا):</span>
+            <div style="display:flex; gap:8px;">
+              <button class="btn" style="background:linear-gradient(135deg,#2E6B47,#1F4E33); color:#fff; border-color:#9CE0B6;" onclick="sendReply('آه')">✓ نعم، هو البيت (آه)</button>
+              <button class="btn ghost" style="color:#FCEFC7; border-color:var(--gold);" onclick="sendReply('لأ')">✗ لا، بيت آخر (لأ)</button>
+            </div>
+          </div>
+
+          <div class="sub-stages">
+            <div class="sub-card" id="cardRule">
+              <h4><span>٢) التشكيل الأولي (Rule-Based)</span><span id="tagRule">—</span></h4>
+              <div class="sample" id="txtRule">يظهر هنا التشكيل المبدئي بالقواعد...</div>
+            </div>
+            <div class="sub-card" id="cardMl">
+              <h4><span>٣) تدقيق نموذج التعلم الآلي (ML)</span><span id="tagMl">—</span></h4>
+              <div class="sample" id="txtMl">يظهر هنا التشكيل المدقق والتفعيلات...</div>
+              <div class="tafeelah-row" id="tafeelahRow"></div>
+              <div class="binary-line" id="binaryLine" style="display:none;"></div>
+            </div>
+          </div>
+
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; font-size:12.5px; color:var(--ink-soft); border-top:1px dashed rgba(130,86,34,0.4); padding-top:8px;">
+            <span id="noteLine">💡 اضغط على أحد أزرار «محاكاة» بالأعلى أو سجّل من صفحة <code>/phone</code> على موبايلك.</span>
+            <a href="/phone" target="_blank" style="color:var(--burgundy); font-weight:700; text-decoration:none;">فتح شاشة الموبايل (/phone) ↗</a>
+          </div>
+        </section>
+
+        <!-- Right Column: Library + Bor'i -->
+        <aside class="side-col">
+          <div class="library-card">
+            <div class="lib-title">
+              <span>📚 مكتبة البحور الستة عشر</span>
+              <span id="libStatus" style="font-size:12px; color:#E8CFA0;">جاهزة للبحث</span>
+            </div>
+            <div class="bookshelf" id="bookshelf"></div>
+            <div class="open-book-wrap">
+              <div class="open-book" id="openBook">
+                <div class="book-page">
+                  <div style="font-size:11.5px; color:var(--ink-soft);">البحر المكتشف</div>
+                  <div class="meter-badge" id="resMeter">—</div>
+                  <div class="seal" id="resSeal">في الانتظار</div>
+                </div>
+                <div class="book-page" style="border-right:1px dashed rgba(138,94,42,0.4); padding-right:12px;">
+                  <div class="meta-line"><strong>الشاعر:</strong> <span id="resPoet">—</span></div>
+                  <div class="meta-line"><strong>العصر:</strong> <span id="resEra">—</span></div>
+                  <div class="meta-line"><strong>الغرض:</strong> <span id="resTheme">—</span></div>
+                  <div class="meta-line" id="resNote" style="color:var(--crimson); display:none;"></div>
+                  <div id="confirmRow" style="display:none; gap:6px; margin-top:6px; flex-wrap:wrap;">
+                    <button class="btn" style="padding:4px 10px; font-size:12px;" onclick="sendReply('آه')">نعم، هو البيت ✓</button>
+                    <button class="btn ghost" style="padding:4px 10px; font-size:12px; color:var(--ink); border-color:#9D7A42;" onclick="sendReply('لأ')">لا، بيت آخر ✗</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="bori-card">
+            <div class="speech-bubble" id="dashBubble">برعي يتجول في انتظار بيت شعر...</div>
+            <div class="bori-rug"></div>
+            <div class="steam-wrap" id="dashSteam"><div class="steam"></div><div class="steam"></div><div class="steam"></div></div>
+            <div class="bori-actor walking" id="dashBori">
+              <img id="dashBoriImg" src="/static/sprites/walk1.png?v=2" alt="برعي" />
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- API Key Settings Modal -->
+<div class="modal-bg" id="apiModal">
+  <div class="modal">
+    <h3>إعدادات سيرفر AWS (وزن البحور API)</h3>
+    <div class="field">
+      <label>رابط السيرفر (Base URL)</label>
+      <input id="inpBase" type="text" placeholder="https://13.62.191.247" />
+    </div>
+    <div class="field">
+      <label>مفتاح X-API-Key (من جنى)</label>
+      <input id="inpKey" type="password" placeholder="الصق المفتاح هنا..." />
+    </div>
+    <div id="cfgFeedback" style="font-size:12.5px; color:var(--burgundy);"></div>
+    <div class="modal-actions">
+      <button class="btn ghost" onclick="closeModal()">إغلاق</button>
+      <button class="btn" onclick="saveConfig()">حفظ واختبار الاتصال</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const METERS = [
+  "الطويل","المديد","البسيط","الوافر","الكامل","الهزج","الرجز","الرمل",
+  "السريع","المنسرح","الخفيف","المضارع","المقتضب","المجتث","المتقارب","المتدارك"
+];
+
+// Build bookshelf
+const shelfEl = document.getElementById('bookshelf');
+METERS.forEach(m => {
+  const el = document.createElement('div');
+  el.className = 'book-spine';
+  el.dataset.meter = m;
+  el.textContent = m;
+  shelfEl.appendChild(el);
+});
+
+let ws = null;
+let typeTimer = null;
+let walkTimer = null;
+let talkTimer = null;
+let scanTimer = null;
+let waitPhraseTimer = null;
+let curStage = 'IDLE';
+let phoneRecording = false;
+
+function syncRemoteRecBtn(isRec) {
+  phoneRecording = isRec;
+  const btn = document.getElementById('btnRemoteRec');
+  if (!btn) return;
+  if (isRec) {
+    btn.classList.add('rec-active');
+    btn.textContent = '⏹ إيقاف وإرسال للتحليل';
+  } else {
+    btn.classList.remove('rec-active');
+    btn.textContent = '🎙 ابدأ الكلام (مايك الهاتف)';
+  }
+}
+
+function toggleRemoteRec() {
+  if (!ws || ws.readyState !== 1) return;
+  const next = !phoneRecording;
+  ws.send(JSON.stringify({ type: 'remote_cmd', cmd: next ? 'start_rec' : 'stop_rec' }));
+  syncRemoteRecBtn(next);
+}
+
+window.addEventListener('keydown', (e) => {
+  if (e.code !== 'Space') return;
+  if (e.repeat) return;
+  const tag = (document.activeElement && document.activeElement.tagName) || '';
+  if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+  if (document.getElementById('apiModal').classList.contains('open')) return;
+  e.preventDefault();
+  if (tag === 'BUTTON') document.activeElement.blur();
+  toggleRemoteRec();
+});
+
+const WAIT_PHRASES = [
+  "يجري الآن الاستماع للتسجيل وتدوينه...",
+  "يُنصت برعي لمخارج الحروف بدقة...",
+  "يُرتِّب القلم الكلمات على الورقة المعتّقة...",
+  "المعالجة السحابية تعمل الآن، لحظات وتظهر الأبيات..."
+];
+
+function startWalkAnim() {
+  stopAnimTimers();
+  const actor = document.getElementById('dashBori');
+  const img = document.getElementById('dashBoriImg');
+  actor.className = 'bori-actor walking';
+  document.getElementById('dashSteam').classList.remove('on');
+  let frame = 0;
+  img.src = '/static/sprites/walk1.png?v=2';
+  walkTimer = setInterval(() => {
+    frame = 1 - frame;
+    img.src = frame === 0 ? '/static/sprites/walk1.png?v=2' : '/static/sprites/walk2.png?v=3';
+  }, 360);
+}
+
+function stopAnimTimers() {
+  if (walkTimer) { clearInterval(walkTimer); walkTimer = null; }
+  if (talkTimer) { clearInterval(talkTimer); talkTimer = null; }
+}
+
+function setBoriPose(stage, bubbleText, isPoem = false) {
+  const actor = document.getElementById('dashBori');
+  const img = document.getElementById('dashBoriImg');
+  const steam = document.getElementById('dashSteam');
+  const bubble = document.getElementById('dashBubble');
+  bubble.textContent = bubbleText || '';
+  bubble.className = 'speech-bubble' + (isPoem ? ' poem' : '');
+
+  if (stage === 'IDLE') {
+    startWalkAnim();
+  } else if (stage === 'LISTENING') {
+    stopAnimTimers();
+    steam.classList.remove('on');
+    actor.className = 'bori-actor listening';
+    img.src = '/static/sprites/listening.png?v=2';
+  } else if (stage === 'PROCESSING' || stage === 'STEP_ASR' || stage === 'STEP_RULE_BASED' || stage === 'STEP_ML' || stage === 'STEP_LIBRARY') {
+    stopAnimTimers();
+    steam.classList.add('on');
+    actor.className = 'bori-actor coffee';
+    img.src = '/static/sprites/coffee.png?v=3';
+  } else if (stage === 'SPEAKING') {
+    stopAnimTimers();
+    steam.classList.remove('on');
+    actor.className = 'bori-actor listening';
+    let open = true;
+    img.src = '/static/sprites/speaking_open.png?v=2';
+    talkTimer = setInterval(() => {
+      open = !open;
+      img.src = open ? '/static/sprites/speaking_open.png?v=2' : '/static/sprites/speaking_closed.png?v=2';
+    }, 220);
+  }
+}
+
+function typeText(el, text, speed = 42, colorDiac = false, diacClass = 'diac-mark') {
+  if (typeTimer) clearInterval(typeTimer);
+  el.innerHTML = '';
+  const chars = Array.from(text || '');
+  let i = 0;
+  const isDiac = ch => /[\u064B-\u065F\u0670]/.test(ch);
+  let buf = '';
+  typeTimer = setInterval(() => {
+    if (i >= chars.length) {
+      clearInterval(typeTimer);
+      typeTimer = null;
+      el.innerHTML = buf;
+      return;
+    }
+    const ch = chars[i++];
+    if (ch === '\n') buf += '<br/>';
+    else if (colorDiac && isDiac(ch)) buf += `<span class="${diacClass}">${ch}</span>`;
+    else buf += ch;
+    el.innerHTML = buf + '<span class="quill-cursor">✒</span>';
+  }, speed);
+}
+
+function startLibraryScan(targetMeter, lockFound) {
+  if (scanTimer) { clearInterval(scanTimer); scanTimer = null; }
+  const spines = Array.from(document.querySelectorAll('.book-spine'));
+  spines.forEach(s => s.classList.remove('scan', 'found'));
+  const libStatus = document.getElementById('libStatus');
+
+  if (lockFound && targetMeter) {
+    const match = spines.find(s => targetMeter.includes(s.dataset.meter)) || spines[0];
+    let idx = 0;
+    let laps = 0;
+    libStatus.textContent = 'جارٍ البحث في الرفوف...';
+    scanTimer = setInterval(() => {
+      spines.forEach(s => s.classList.remove('scan'));
+      spines[idx].classList.add('scan');
+      if (spines[idx] === match && laps >= 1) {
+        clearInterval(scanTimer);
+        scanTimer = null;
+        spines.forEach(s => s.classList.remove('scan'));
+        match.classList.add('found');
+        libStatus.textContent = `وُجد الكتاب: ${match.dataset.meter}`;
+        document.getElementById('openBook').classList.add('opened');
+        return;
+      }
+      idx++;
+      if (idx >= spines.length) { idx = 0; laps++; }
+    }, 85);
+  } else {
+    let idx = 0;
+    libStatus.textContent = 'تصفح المجلدات...';
+    scanTimer = setInterval(() => {
+      spines.forEach(s => s.classList.remove('scan'));
+      spines[idx].classList.add('scan');
+      idx = (idx + 1) % spines.length;
+    }, 160);
+  }
+}
+
+function setConfirmVisible(show) {
+  const disp = show ? 'flex' : 'none';
+  const banner = document.getElementById('confirmBanner');
+  const row = document.getElementById('confirmRow');
+  if (banner) banner.style.display = disp;
+  if (row) row.style.display = disp;
+}
+
+function setRibbon(stage) {
+  const order = ['asr', 'rule', 'ml', 'lib'];
+  const idxMap = { STEP_ASR: 0, STEP_RULE_BASED: 1, STEP_ML: 2, STEP_LIBRARY: 3, SPEAKING: 4 };
+  const cur = idxMap[stage] ?? -1;
+  order.forEach((k, i) => {
+    const el = document.getElementById('sp-' + k);
+    el.classList.remove('active', 'done');
+    if (cur > i) el.classList.add('done');
+    else if (cur === i) el.classList.add('active');
+  });
+}
+
+function applyEvent(ev) {
+  if (ev.presence) {
+    document.getElementById('lblPhone').textContent = `هواتف متصلة: ${ev.presence.phones}`;
+    document.getElementById('dotPhone').className = 'dot ' + (ev.presence.phones > 0 ? 'ok' : 'warn');
+  }
+  if (ev.type === 'presence') return;
+
+  const stage = ev.stage || 'IDLE';
+  curStage = stage;
+  const r = ev.result;
+  setRibbon(stage);
+
+  if (waitPhraseTimer) { clearInterval(waitPhraseTimer); waitPhraseTimer = null; }
+
+  const msStatus = document.getElementById('msStatus');
+  const mainVerse = document.getElementById('mainVerse');
+
+  if (stage === 'IDLE') {
+    syncRemoteRecBtn(false);
+    setConfirmVisible(false);
+    msStatus.textContent = 'في انتظار صوتك...';
+    setBoriPose('IDLE', ev.message || 'برعي يتجول في انتظار بيت شعر...');
+  } else if (stage === 'AWAITING_CONFIRM') {
+    syncRemoteRecBtn(false);
+    setConfirmVisible(true);
+    msStatus.textContent = '🎙 برعي ينصت لإجابتك — قل «آه» أو «لأ» بصوتك (أو اختر من هنا):';
+    setBoriPose('LISTENING', 'هل هذا هو البيت المقصود؟ قل «آه» أو «لأ» بصوتك...');
+  } else if (stage === 'LISTENING') {
+    syncRemoteRecBtn(true);
+    if (typeTimer) { clearInterval(typeTimer); typeTimer = null; }
+    if (scanTimer) { clearInterval(scanTimer); scanTimer = null; }
+    setConfirmVisible(false);
+    document.getElementById('openBook').classList.remove('opened');
+    document.getElementById('cardRule').classList.remove('lit');
+    document.getElementById('cardMl').classList.remove('lit');
+    document.getElementById('tafeelahRow').innerHTML = '';
+    document.getElementById('binaryLine').style.display = 'none';
+    msStatus.textContent = '🎙 برعي ينصت إليك...';
+    mainVerse.textContent = 'أسمعك الآن يا صاحبي... ألقِ بيتك الشعري!';
+    setBoriPose('LISTENING', 'أهلاً بك! تفضَّل بأبياتك...');
+  } else if (stage === 'PROCESSING') {
+    syncRemoteRecBtn(false);
+    setConfirmVisible(false);
+    msStatus.textContent = '☕ المعالجة جارية على السحابة...';
+    let p = 0;
+    typeText(mainVerse, WAIT_PHRASES[0], 45);
+    waitPhraseTimer = setInterval(() => {
+      p = (p + 1) % WAIT_PHRASES.length;
+      typeText(mainVerse, WAIT_PHRASES[p], 40);
+    }, 3600);
+    setBoriPose('PROCESSING', 'لحظات يا بني... أرتشف قهوتي وأقرأ أبياتك!');
+    startLibraryScan('', false);
+  } else if (stage === 'STEP_ASR' && r) {
+    msStatus.textContent = '١) تدوين الأبيات (ASR)...';
+    typeText(mainVerse, r.raw_text, 35, false);
+    setBoriPose('STEP_ASR', 'ها أنا أدون كلماتك على المخطوطة...');
+  } else if (stage === 'STEP_RULE_BASED' && r) {
+    msStatus.textContent = '٢) التشكيل القاعدي (Rule-Based)...';
+    document.getElementById('cardRule').classList.add('lit');
+    document.getElementById('tagRule').textContent = 'مكتمل ✓';
+    typeText(document.getElementById('txtRule'), r.rule_based, 28, true, 'diac-mark');
+    typeText(mainVerse, r.rule_based, 22, true, 'diac-mark');
+    setBoriPose('STEP_RULE_BASED', 'أضع التشكيل الأولي بالقواعد...');
+  } else if (stage === 'STEP_ML' && r) {
+    msStatus.textContent = '٣) تدقيق نموذج الذكاء الاصطناعي (ML)...';
+    document.getElementById('cardMl').classList.add('lit');
+    document.getElementById('tagMl').textContent = 'مكتمل ✓';
+    typeText(document.getElementById('txtMl'), r.ml_diacritized, 24, true, 'diac-ml');
+    typeText(mainVerse, r.ml_diacritized, 18, true, 'diac-ml');
+    const trow = document.getElementById('tafeelahRow');
+    trow.innerHTML = (r.tafeelah || []).map(t => `<span class="chip ${t.includes('⚠')?'warn':''}">${t}</span>`).join('');
+    if (r.binary_pattern) {
+      const bl = document.getElementById('binaryLine');
+      bl.style.display = 'block';
+      bl.textContent = r.binary_pattern;
+    }
+    setBoriPose('STEP_ML', 'أراجع الوزن والتفعيلات بدقة...');
+  } else if (stage === 'STEP_LIBRARY' && r) {
+    msStatus.textContent = '٤) البحث في مكتبة البحور...';
+    populateBookResult(r);
+    setConfirmVisible(Boolean(r && r.aws_state === 'awaiting_dataset_confirmation'));
+    startLibraryScan(r.meter, true);
+    setBoriPose('STEP_LIBRARY', `أستخرج مجلد بحر ${r.meter}...`);
+  } else if (stage === 'SPEAKING' && r) {
+    msStatus.textContent = '✦ اكتمل التحليل — برعي يلقي النتيجة';
+    if (scanTimer) { clearInterval(scanTimer); scanTimer = null; }
+    populateBookResult(r);
+    document.getElementById('openBook').classList.add('opened');
+    setConfirmVisible(Boolean(r && r.aws_state === 'awaiting_dataset_confirmation'));
+    const noteLine = document.getElementById('noteLine');
+    if (noteLine && r.reply_text) noteLine.textContent = '🎙 رد برعي: ' + r.reply_text;
+    setBoriPose('SPEAKING', r.ml_diacritized || r.reply_text, true);
+  }
+}
+
+function populateBookResult(r) {
+  if (!r) return;
+  document.getElementById('resMeter').textContent = r.meter || '—';
+  document.getElementById('resPoet').textContent = r.poet || '—';
+  document.getElementById('resEra').textContent = r.era || '—';
+  document.getElementById('resTheme').textContent = r.theme || '—';
+  const seal = document.getElementById('resSeal');
+  seal.textContent = r.is_broken ? '⚠ بيت مكسور' : '✓ موزون وسليم';
+  seal.className = 'seal' + (r.is_broken ? ' broken' : '');
+  const noteEl = document.getElementById('resNote');
+  if (r.broken_reason) { noteEl.style.display = 'block'; noteEl.textContent = r.broken_reason; }
+  else noteEl.style.display = 'none';
+  if (Array.isArray(r.tafeelah) && r.tafeelah.length) {
+    const trow = document.getElementById('tafeelahRow');
+    if (trow) trow.innerHTML = r.tafeelah.map(t => `<span class="chip ${t.includes('⚠')?'warn':''}">${t}</span>`).join('');
+  }
+}
+
+function connectWS() {
+  const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+  ws = new WebSocket(`${proto}://${location.host}/ws?role=dashboard`);
+  ws.onopen = () => {
+    document.getElementById('dotWs').className = 'dot ok';
+    document.getElementById('lblWs').textContent = 'متزامن لحظياً';
+  };
+  ws.onmessage = (e) => {
+    try { applyEvent(JSON.parse(e.data)); } catch {}
+  };
+  ws.onclose = () => {
+    document.getElementById('dotWs').className = 'dot err';
+    document.getElementById('lblWs').textContent = 'انقطع الاتصال — يعيد المحاولة';
+    setTimeout(connectWS, 2000);
+  };
+}
+
+async function refreshConfig() {
+  const res = await fetch('/api/config');
+  const d = await res.json();
+  document.getElementById('inpBase').value = d.api_base || '';
+  document.getElementById('dotAws').className = 'dot ' + (d.aws_healthy ? (d.has_key ? 'ok' : 'warn') : 'err');
+  document.getElementById('lblAws').textContent = d.aws_healthy ? (d.has_key ? 'AWS متصل ✓' : 'AWS (بلا مفتاح)') : 'AWS غير متاح';
+}
+
+async function runDemo(preset) {
+  await fetch('/api/demo', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ preset })
+  });
+}
+
+async function sendReply(text) {
+  setConfirmVisible(false);
+  const msStatus = document.getElementById('msStatus');
+  if (msStatus) msStatus.textContent = '☕ جارٍ إرسال إجابتك للجد برعي...';
+  await fetch('/api/reply', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ user_input: text, generate_tts: true })
+  });
+}
+
+function openModal() { document.getElementById('apiModal').classList.add('open'); refreshConfig(); }
+function closeModal() { document.getElementById('apiModal').classList.remove('open'); }
+async function saveConfig() {
+  const base = document.getElementById('inpBase').value.trim();
+  const key = document.getElementById('inpKey').value.trim();
+  const fb = document.getElementById('cfgFeedback');
+  fb.textContent = 'جارٍ الاختبار...';
+  const res = await fetch('/api/config', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ api_base: base, api_key: key || undefined })
+  });
+  const d = await res.json();
+  fb.textContent = d.aws_healthy ? (d.has_key ? '✓ تم الحفظ والسيرفر متصل وجاهز!' : 'تم الحفظ (أضف X-API-Key لتشغيل التحليل الحقيقي)') : 'تعذر الوصول للسيرفر — تأكد من الرابط';
+  refreshConfig();
+}
+
+startWalkAnim();
+connectWS();
+refreshConfig();
+</script>
+</body>
+</html>

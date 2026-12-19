@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>وزن البحور — بوابة برعي</title>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Cairo:wght@500;700;800&display=swap" rel="stylesheet" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Cairo', 'Segoe UI', Tahoma, sans-serif;
+    min-height: 100vh;
+    background: radial-gradient(circle at top, #5c131d, #240509 70%);
+    color: #FCEFC7;
+    display: grid;
+    place-items: center;
+    padding: 20px;
+  }
+  .portal {
+    width: 100%;
+    max-width: 820px;
+    background: linear-gradient(160deg, #F6E9C8, #E2C994);
+    color: #2C1810;
+    border: 3px solid #C9A25B;
+    border-radius: 16px;
+    padding: 28px;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.55), inset 0 0 0 5px rgba(74,14,23,0.18);
+  }
+  h1 {
+    font-family: 'Amiri', serif;
+    font-size: 38px;
+    color: #4A0E17;
+    text-align: center;
+  }
+  .sub { text-align: center; color: #5A3A28; margin: 6px 0 20px; font-size: 14px; }
+  .status-bar {
+    display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-bottom: 22px;
+  }
+  .badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: rgba(255,250,235,0.85); border: 1.5px solid #A88246;
+    border-radius: 999px; padding: 5px 12px; font-size: 12.5px; font-weight: 700;
+  }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: #999; }
+  .dot.ok { background: #1e9e5a; }
+  .dot.warn { background: #d97706; }
+  .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 680px) { .cards { grid-template-columns: 1fr; } }
+  .card {
+    background: #FFF9E9;
+    border: 2px solid #A88246;
+    border-radius: 12px;
+    padding: 20px;
+    text-decoration: none;
+    color: #2C1810;
+    transition: transform 0.15s, box-shadow 0.15s;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .card:hover { transform: translateY(-3px); box-shadow: 0 10px 22px rgba(74,14,23,0.2); border-color: #4A0E17; }
+  .card .icon { font-size: 34px; }
+  .card h2 { font-family: 'Amiri', serif; font-size: 25px; color: #4A0E17; }
+  .card p { font-size: 13px; color: #5A3A28; line-height: 1.6; }
+  .key-box {
+    margin-top: 20px;
+    background: rgba(74,14,23,0.08);
+    border: 1px dashed #8A5E2A;
+    border-radius: 10px;
+    padding: 14px;
+    display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+  }
+  .key-box input {
+    flex: 1; min-width: 220px; padding: 8px 10px;
+    border-radius: 7px; border: 1.5px solid #9D7A42;
+    font-family: Consolas, monospace; direction: ltr; background: #FFFBF0;
+  }
+  button {
+    border: 1.5px solid #C9A25B;
+    background: #4A0E17; color: #FCEFC7;
+    padding: 8px 16px; border-radius: 8px;
+    font-family: inherit; font-weight: 700; cursor: pointer;
+  }
+</style>
+</head>
+<body>
+<div class="portal">
+  <h1>وَزْنُ البُحُور — مَجْلِسُ بُرْعِي</h1>
+  <p class="sub">واجهة مزدوجة الشاشة: الهاتف كمرافق صوتي متحرك + اللابتوب كلوحة عرض تفاعلية لمراحل الـ Pipeline</p>
+
+  <div class="status-bar">
+    <span class="badge"><i id="dAws" class="dot"></i><span id="lAws">AWS...</span></span>
+    <span class="badge"><i id="dKey" class="dot"></i><span id="lKey">X-API-Key</span></span>
+    <span class="badge"><i id="dPh" class="dot"></i><span id="lPh">هواتف: 0</span></span>
+    <span class="badge"><i id="dDb" class="dot"></i><span id="lDb">شاشات عرض: 0</span></span>
+  </div>
+
+  <div class="cards">
+    <a class="card" href="/dashboard">
+      <div class="icon">📜</div>
+      <h2>شاشة اللابتوب (Pipeline Dashboard)</h2>
+      <p>خلفية الورق الأصفر المعتّق والسجادة النبيتي، آلة كاتبة للـ ASR، التشكيل القاعدي، نموذج الـ ML، ومكتبة البحور الشعرية التفاعلية.</p>
+    </a>
+    <a class="card" href="/phone">
+      <div class="icon">🎙</div>
+      <h2>شاشة الهاتف (برعي الصوتي)</h2>
+      <p>برعي يمشي، يقف وينصت، يجلس ويشرب القهوة وقت المعالجة، ثم يتحدث بحركة شفاه حقيقية وفقاعة شعر مشكول.</p>
+    </a>
+  </div>
+
+  <div class="key-box">
+    <input id="kInp" type="password" placeholder="الصق X-API-Key الخاص بسيرفر AWS (من جنى)..." />
+    <button onclick="saveKey()">حفظ المفتاح</button>
+    <span id="fb" style="font-size:12px; color:#4A0E17; font-weight:700;"></span>
+  </div>
+</div>
+
+<script>
+async function load() {
+  const r = await fetch('/api/config');
+  const d = await r.json();
+  document.getElementById('dAws').className = 'dot ' + (d.aws_healthy ? 'ok' : '');
+  document.getElementById('lAws').textContent = d.aws_healthy ? 'AWS متصل ✓' : 'AWS غير متاح';
+  document.getElementById('dKey').className = 'dot ' + (d.has_key ? 'ok' : 'warn');
+  document.getElementById('lKey').textContent = d.has_key ? 'المفتاح محفوظ ✓' : 'بدون مفتاح (Demo جاهز)';
+  document.getElementById('dPh').className = 'dot ' + (d.presence.phones > 0 ? 'ok' : '');
+  document.getElementById('lPh').textContent = `هواتف: ${d.presence.phones}`;
+  document.getElementById('dDb').className = 'dot ' + (d.presence.dashboards > 0 ? 'ok' : '');
+  document.getElementById('lDb').textContent = `شاشات عرض: ${d.presence.dashboards}`;
+}
+async function saveKey() {
+  const key = document.getElementById('kInp').value.trim();
+  const r = await fetch('/api/config', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ api_key: key })
+  });
+  const d = await r.json();
+  document.getElementById('fb').textContent = d.has_key ? 'تم الحفظ!' : 'أدخل مفتاحاً صالحاً';
+  load();
+}
+load();
+setInterval(load, 5000);
+</script>
+</body>
+</html>

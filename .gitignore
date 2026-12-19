@@ -25,6 +25,7 @@ venv/
 
 # Generated TTS outputs
 Second_Phase/TTS/tts_out/
+WebApp/tts_cache/
 
 # Model and dataset cache
 hf_cache/
