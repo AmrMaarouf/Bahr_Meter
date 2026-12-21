@@ -3,7 +3,10 @@
 Arabic classical poetry prosody (`التقطيع العروضي والبحور`), diacritization (`التشكيل`), ASR grounding, broken-verse repair, and bilingual Arabic TTS ("Burai").
 
 ## Paper
-- Project Paper: [paper/Bahr_Meter_Paper.pdf](./paper/Bahr_Meter_Paper.pdf)
+- **Bahr-Meter: A Hybrid Neuro-Symbolic Framework for Arabic Poetry Scansion and Interactive Feedback** — [paper/Bahr_Meter_Paper.pdf](./paper/Bahr_Meter_Paper.pdf)
+- Recorded evaluation summary:
+  - Rule-conditioned BiLSTM diacritization (`159,730` hemistichs): `85.4%` open-position accuracy, `13.9%` strict DER, `12.3%` normalized DER, `52.3%` exact sequence accuracy.
+  - Retrieval-disabled symbolic scansion (`274` vowelled MetRec verses across 14 meters): `97.7%` conditional correctness (`211/216`), `77.0%` overall correctness (`211/274`), `78.8%` coverage.
 
 ## Pipeline Overview
 1. **ASR & Grounding (`Second_Phase/ASR`)**: Speech-to-text, phonetic cleanup (`Grounding.py`), and deterministic Arabic morphological/I'rab rules (`irab_analyzer.py`, `rules.py`).
